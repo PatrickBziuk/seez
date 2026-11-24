@@ -1340,7 +1340,8 @@
     "/en/workshop",
     "/",
     "/rss.xml.ts",
-    "/sitemap.xml.ts"
+    "/sitemap.xml.ts",
+    "/sz-eggs.json.ts"
   ],
   "findings": {
     "errors": [],
