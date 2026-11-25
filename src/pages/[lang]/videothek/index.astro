@@ -9,6 +9,9 @@
  * per figure with its accent label, 2:3 sleeves, a rental slip as dialog.
  * Easter eggs (decorative, static text, nothing unreleased): a small sticker per shelf
  * in the figure's medium, and the Konami code switches Gl1tch's terminal light on.
+ * The sign: every letter is a neon tube (button) that can be switched off; it starts up again
+ * after 5 s. All tubes off at once: a short channel intro in the figure colours with the line
+ * "Lets get back on the sea guys!", then the sign is back (reduced motion: still title card).
  * Films play in SzPlayer (own controls, wide view toggle on the slip).
  * Motion (motion.css): shelves and rows reveal on scroll, sleeves are pulled off the shelf
  * on hover, the sticker of a shelf wiggles once when you point at it, the rental slip
@@ -74,6 +77,24 @@ const sticker: Record<string, string> = {
   unknown: de ? 'UNBEKANNT verliehen' : 'lent to UNKNOWN',
 };
 
+// The sign: each letter is a neon tube that can be switched off (easter egg, see script).
+const TUBES = [...'VIDEOTHEK'];
+// Intro after all tubes are off: light ribbons in the six figure accents (deterministic, no Math.random).
+const ACCENTS = FIGURES.map((f) => f.accent.dark);
+const rnd = (i: number, n: number) => {
+  const x = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+const RIBBONS = Array.from({ length: 42 }, (_, i) => ({
+  x: ((i + 0.5) / 42) * 100 + (rnd(i, 1) - 0.5) * 2,
+  w: 0.6 + rnd(i, 2) * 2.4,
+  c: ACCENTS[Math.floor(rnd(i, 3) * ACCENTS.length)],
+  d: rnd(i, 4) * 0.4,
+  h: 55 + rnd(i, 5) * 45,
+  y: (rnd(i, 6) - 0.5) * 30,
+}));
+const accentVars = ACCENTS.map((c, i) => `--a${i + 1}:${c}`).join(';');
+
 const metadata = {
   title: 'Videothek',
   description: de
@@ -96,7 +117,22 @@ const metadata = {
   }
 
   <header class="sz-container sz-container--wide vt__front">
-    <h1 class="vt__sign" data-vt-sign><span>Videothek</span></h1>
+    <div class="vt__sign" data-vt-sign>
+      <h1 class="sr-only">Videothek</h1>
+      <p
+        class="vt__tubes"
+        role="group"
+        aria-label={de ? 'Leuchtschild VIDEOTHEK: Buchstaben lassen sich ausschalten' : 'Neon sign VIDEOTHEK: letters can be switched off'}
+      >
+        {
+          TUBES.map((ch, i) => (
+            <button type="button" class="vt__tube" data-tube={i} aria-pressed="false" aria-label={de ? `Röhre ${ch} aus` : `Tube ${ch} off`}>
+              {ch}
+            </button>
+          ))
+        }
+      </p>
+    </div>
     <div class="vt__intro">
       <p class="sz-label">Seelensplitter · {de ? 'Musikvideos' : 'music videos'}</p>
       <p class="sz-lead">
@@ -222,6 +258,15 @@ const metadata = {
   </section>
 
   <p class="sr-only" aria-live="polite" data-vt-live></p>
+
+  <div class="vt-intro" data-vt-intro hidden aria-hidden="true" style={accentVars}>
+    <div class="vt-intro__ribbons">
+      {RIBBONS.map((r) => <i style={`--x:${r.x.toFixed(2)}%;--w:${r.w.toFixed(2)}vw;--c:${r.c};--d:${r.d.toFixed(2)}s;--h:${r.h.toFixed(1)}%;--y:${r.y.toFixed(1)}%`} />)}
+    </div>
+    <div class="vt-intro__word">Videothek</div>
+    <p class="vt-intro__text" lang="en">Lets get back on the sea guys!</p>
+    <div class="vt-intro__band">{ACCENTS.map((c) => <i style={`--c:${c}`} />)}</div>
+  </div>
 
   <dialog class="vt__dialog" aria-labelledby="vt-dlg-title" data-vt-dialog>
     <div hidden data-vt-store>
@@ -405,6 +450,78 @@ const metadata = {
       if (live) live.textContent = on ? 'SZ OS: Videothek mounted.' : 'SZ OS: unmounted.';
     }
   });
+
+  // Easter egg (the sign): every letter is a neon tube. A click switches it off, after 5 s it
+  // starts up again. All tubes off at once: a short channel intro, then the sign is back.
+  const sign = document.querySelector<HTMLElement>('[data-vt-sign]');
+  const tubes = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tube]'));
+  const intro = document.querySelector<HTMLElement>('[data-vt-intro]');
+  const timers = new Map<HTMLElement, number>();
+  const TUBE_MS = 5000;
+  const INTRO_MS = 5000;
+  let showing = false;
+  let introTimer = 0;
+
+  const relight = (b: HTMLButtonElement) => {
+    timers.delete(b);
+    b.classList.remove('is-off');
+    b.setAttribute('aria-pressed', 'false');
+    if (reduce) return;
+    b.classList.remove('is-starting');
+    void b.offsetWidth;
+    b.classList.add('is-starting');
+  };
+  tubes.forEach((b) => {
+    b.addEventListener('animationend', (e) => e.animationName.includes('tube-start') && b.classList.remove('is-starting'));
+    b.addEventListener('click', () => {
+      if (showing || b.classList.contains('is-off')) return;
+      b.classList.remove('is-starting');
+      b.classList.add('is-off');
+      b.setAttribute('aria-pressed', 'true');
+      if (tubes.every((t) => t.classList.contains('is-off'))) return startIntro();
+      timers.set(b, window.setTimeout(() => relight(b), TUBE_MS));
+    });
+  });
+
+  function startIntro() {
+    if (!intro || !sign) return;
+    showing = true;
+    timers.forEach((id) => clearTimeout(id));
+    timers.clear();
+    sign.classList.add('is-dark');
+    if (live) live.textContent = 'Lets get back on the sea guys!';
+    // let the last tube die first, then roll the intro
+    introTimer = window.setTimeout(
+      () => {
+        intro.hidden = false;
+        void intro.offsetWidth;
+        intro.classList.add('is-on');
+        introTimer = window.setTimeout(endIntro, INTRO_MS);
+      },
+      reduce ? 150 : 550
+    );
+  }
+  function endIntro() {
+    if (!intro || !sign || !showing) return;
+    clearTimeout(introTimer);
+    intro.classList.remove('is-on');
+    intro.hidden = true;
+    tubes.forEach((b) => {
+      b.classList.remove('is-off', 'is-starting');
+      b.setAttribute('aria-pressed', 'false');
+    });
+    sign.classList.remove('is-dark', 'is-reboot');
+    if (!reduce) {
+      void sign.offsetWidth;
+      sign.classList.add('is-reboot');
+    }
+    if (live) live.textContent = '';
+    showing = false;
+  }
+  intro?.addEventListener('click', endIntro);
+  document.addEventListener('keydown', (e) => {
+    if (showing && e.key === 'Escape') endIntro();
+  });
 </script>
 
 <style>
@@ -417,29 +534,89 @@ const metadata = {
     padding-top: var(--sp-7);
     align-items: center;
   }
-  /* The sign: white, soft glow, flickers once on load (never with reduced motion) */
+  /* The sign: white, soft glow, flickers once on load (never with reduced motion).
+     Each letter is a tube (button): off = dark glass, on again after 5 s with a start-up flicker. */
   .vt__sign {
+    --tube-on: #fff;
+    --tube-glow: 0 0 6px rgba(255, 255, 255, 0.55), 0 0 22px rgba(255, 255, 255, 0.25);
+    --tube-hot: 0 0 4px #fff, 0 0 14px rgba(255, 255, 255, 0.85), 0 0 36px rgba(255, 255, 255, 0.45);
+    --tube-dark: rgba(255, 255, 255, 0.06);
+    --tube-glass: rgba(255, 255, 255, 0.24);
     margin: 0;
     justify-self: start;
-    border: 3px solid var(--text);
+    max-width: 100%;
+    border: 3px solid var(--tube-on);
     padding: 10px 24px 6px;
     font-family: var(--font-display);
     font-weight: 900;
-    font-size: clamp(48px, 9vw, 112px);
+    font-size: clamp(48px, 15vw, 112px);
     line-height: 0.95;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #fff;
-    text-shadow:
-      0 0 6px rgba(255, 255, 255, 0.55),
-      0 0 22px rgba(255, 255, 255, 0.25);
+    color: var(--tube-on);
+    text-shadow: var(--tube-glow);
     box-shadow:
       0 0 18px rgba(255, 255, 255, 0.18),
       inset 0 0 18px rgba(255, 255, 255, 0.08);
+    transition:
+      border-color var(--motion-base) var(--ease-out),
+      box-shadow var(--motion-base) var(--ease-out);
+  }
+  .vt__sign.is-dark {
+    border-color: var(--tube-glass);
+    box-shadow: none;
+  }
+  .vt__tubes {
+    display: flex;
+    margin: 0;
+  }
+  .vt__tube {
+    /* a little wider hit area than the letter, the visible spacing stays */
+    position: relative;
+    padding: 0 4px;
+    margin: 0 -4px;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: var(--tube-on);
+    text-shadow: var(--tube-glow);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color var(--motion-base) var(--ease-out),
+      text-shadow var(--motion-base) var(--ease-out);
+  }
+  .vt__tube:hover:not(.is-off) {
+    text-shadow: var(--tube-hot);
+  }
+  .vt__tube:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .vt__tube.is-off {
+    color: var(--tube-dark);
+    text-shadow: none;
+    -webkit-text-stroke: 1px var(--tube-glass);
+    cursor: default;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .vt__sign span {
+    .vt__tubes,
+    .vt__sign.is-reboot .vt__tubes {
       animation: vt-flicker 1.2s steps(1) 1;
+    }
+    .vt__sign.is-reboot .vt__tubes {
+      animation-name: vt-flicker-2;
+    }
+    .vt__tube {
+      transition: none;
+    }
+    .vt__tube.is-off {
+      animation: vt-tube-die 0.55s linear 1;
+    }
+    .vt__tube.is-starting {
+      animation: vt-tube-start 0.95s linear 1;
     }
   }
   @keyframes vt-flicker {
@@ -452,6 +629,339 @@ const metadata = {
     16%,
     100% {
       opacity: 1;
+    }
+  }
+  /* same steps under another name, so the animation can run again after the intro */
+  @keyframes vt-flicker-2 {
+    0%,
+    12%,
+    20% {
+      opacity: 0.25;
+    }
+    8%,
+    16%,
+    100% {
+      opacity: 1;
+    }
+  }
+  /* a broken tube: two last twitches, then dark */
+  @keyframes vt-tube-die {
+    0%,
+    14% {
+      color: var(--tube-on);
+      text-shadow: var(--tube-hot);
+      -webkit-text-stroke: 0 transparent;
+    }
+    15%,
+    29% {
+      color: var(--tube-dark);
+      text-shadow: none;
+    }
+    30%,
+    41% {
+      color: rgba(255, 255, 255, 0.55);
+      text-shadow: var(--tube-glow);
+    }
+    42%,
+    61% {
+      color: var(--tube-dark);
+      text-shadow: none;
+    }
+    62%,
+    68% {
+      color: rgba(255, 255, 255, 0.3);
+      text-shadow: none;
+    }
+    69%,
+    100% {
+      color: var(--tube-dark);
+      text-shadow: none;
+    }
+  }
+  /* starter clicks, the gas catches, a short buzz, then full light */
+  @keyframes vt-tube-start {
+    0%,
+    9% {
+      color: var(--tube-dark);
+      text-shadow: none;
+      translate: 0 0;
+    }
+    10%,
+    13% {
+      color: rgba(255, 255, 255, 0.45);
+      text-shadow: none;
+    }
+    14%,
+    27% {
+      color: var(--tube-dark);
+      text-shadow: none;
+    }
+    28%,
+    33% {
+      color: var(--tube-on);
+      text-shadow: var(--tube-glow);
+      translate: 0.6px 0;
+    }
+    34%,
+    41% {
+      color: rgba(255, 255, 255, 0.2);
+      text-shadow: none;
+      translate: 0 0;
+    }
+    42%,
+    47% {
+      color: var(--tube-on);
+      text-shadow: var(--tube-hot);
+      translate: -0.6px 0;
+    }
+    48%,
+    51% {
+      color: rgba(255, 255, 255, 0.6);
+      text-shadow: var(--tube-glow);
+      translate: 0.4px 0;
+    }
+    52%,
+    70% {
+      color: var(--tube-on);
+      text-shadow: var(--tube-hot);
+      translate: 0 0;
+    }
+    100% {
+      color: var(--tube-on);
+      text-shadow: var(--tube-glow);
+    }
+  }
+
+  /* ===== Intro after all tubes are off: dark screen, zoom into the sign, the letters burst
+     into light ribbons in the figure colours, the line punches in, back to the sign (5 s). ===== */
+  .vt-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .vt-intro[hidden] {
+    display: none;
+  }
+  .vt-intro.is-on {
+    animation: vt-in-bg 5s linear both;
+  }
+  .vt-intro > * {
+    grid-area: 1 / 1;
+  }
+  .vt-intro__word {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(56px, 15vw, 220px);
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.08);
+    opacity: 0;
+    white-space: nowrap;
+  }
+  .vt-intro__ribbons {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .vt-intro__ribbons i {
+    position: absolute;
+    left: var(--x);
+    top: calc((100% - var(--h)) / 2 + var(--y) / 4);
+    width: var(--w);
+    height: var(--h);
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--c) 22%,
+      color-mix(in srgb, var(--c) 45%, #fff) 50%,
+      var(--c) 78%,
+      transparent
+    );
+    box-shadow: 0 0 22px var(--c);
+    mix-blend-mode: screen;
+    transform-origin: 50% 50%;
+    transform: scaleY(0);
+  }
+  .vt-intro__text {
+    margin: 0;
+    padding: 0 var(--sp-4);
+    max-width: 18ch;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(40px, 9vw, 128px);
+    line-height: 0.95;
+    text-align: center;
+    text-wrap: balance;
+    opacity: 0;
+    text-shadow:
+      0 0 14px rgba(255, 255, 255, 0.5),
+      0 0 50px var(--a5);
+  }
+  .vt-intro__band {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .vt-intro.is-on .vt-intro__word {
+      animation: vt-in-word 5s both;
+    }
+    .vt-intro.is-on .vt-intro__ribbons {
+      animation: vt-in-ribbons 5s both;
+    }
+    .vt-intro.is-on .vt-intro__ribbons i {
+      animation: vt-in-ribbon 1.9s calc(0.85s + var(--d)) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+    .vt-intro.is-on .vt-intro__text {
+      animation: vt-in-text 5s both;
+    }
+  }
+  @keyframes vt-in-bg {
+    0% {
+      opacity: 0;
+    }
+    5%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes vt-in-word {
+    0%,
+    4% {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    6% {
+      opacity: 1;
+      color: rgba(255, 255, 255, 0.08);
+      text-shadow: none;
+    }
+    9% {
+      color: #fff;
+      text-shadow: 0 0 10px #fff, 0 0 40px rgba(255, 255, 255, 0.6);
+    }
+    11% {
+      color: rgba(255, 255, 255, 0.12);
+      text-shadow: none;
+    }
+    14% {
+      color: #fff;
+      text-shadow:
+        0 0 10px #fff,
+        0 0 40px rgba(255, 255, 255, 0.6),
+        0 0 90px var(--a2);
+      transform: scale(1);
+      animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4);
+    }
+    34% {
+      opacity: 1;
+      transform: scale(16);
+      filter: blur(0);
+    }
+    40%,
+    100% {
+      opacity: 0;
+      transform: scale(26);
+      filter: blur(8px);
+    }
+  }
+  @keyframes vt-in-ribbons {
+    0%,
+    18% {
+      opacity: 0;
+      transform: scale(0.18, 1);
+    }
+    26% {
+      opacity: 1;
+      transform: scale(0.45, 1);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+    }
+    48% {
+      opacity: 1;
+      transform: scale(1.4, 1.05);
+      filter: blur(0);
+    }
+    58%,
+    100% {
+      opacity: 0;
+      transform: scale(3.2, 1.15);
+      filter: blur(6px);
+    }
+  }
+  @keyframes vt-in-ribbon {
+    0% {
+      transform: scaleY(0);
+    }
+    35% {
+      transform: scaleY(1);
+    }
+    100% {
+      transform: translateY(var(--y)) scaleY(1.25);
+    }
+  }
+  @keyframes vt-in-text {
+    0%,
+    52% {
+      opacity: 0;
+      transform: scale(2.6);
+      filter: blur(6px);
+    }
+    58% {
+      opacity: 1;
+      transform: scale(0.94);
+      filter: blur(0);
+      text-shadow:
+        -6px 0 var(--a1),
+        6px 0 var(--a5),
+        0 0 40px #fff;
+    }
+    62% {
+      transform: scale(1.03);
+      text-shadow:
+        -2px 0 var(--a1),
+        2px 0 var(--a5),
+        0 0 30px rgba(255, 255, 255, 0.6);
+    }
+    66%,
+    88% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    96%,
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+  /* reduced motion: a still title card that fades in and out */
+  @media (prefers-reduced-motion: reduce) {
+    .vt-intro__word,
+    .vt-intro__ribbons {
+      display: none;
+    }
+    .vt-intro__text {
+      opacity: 1;
+    }
+    .vt-intro__band {
+      display: flex;
+      align-self: end;
+      width: min(480px, 70vw);
+      height: 6px;
+      margin-bottom: 28vh;
+    }
+    .vt-intro__band i {
+      flex: 1;
+      background: var(--c);
     }
   }
   .vt__count {
@@ -750,9 +1260,9 @@ const metadata = {
   }
   /* Konami: Gl1tch's terminal light over the sign (static, no motion needed) */
   :global(.vt-sz-os) .vt__sign {
-    color: #36f57a;
-    border-color: #36f57a;
-    text-shadow: 0 0 8px rgba(54, 245, 122, 0.5);
+    --tube-on: #36f57a;
+    --tube-glow: 0 0 8px rgba(54, 245, 122, 0.5);
+    --tube-hot: 0 0 6px #36f57a, 0 0 18px rgba(54, 245, 122, 0.7);
     box-shadow: 0 0 18px rgba(54, 245, 122, 0.25);
     font-family: var(--font-mono);
   }
