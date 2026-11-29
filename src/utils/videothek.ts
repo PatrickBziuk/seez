@@ -102,7 +102,13 @@ export function variantsForSong(key: string | undefined): Film[] {
   if (!key) return [];
   return getVisibleFilms()
     .filter((f) => f.song?.key === key)
-    .sort((a, b) => filmDate(a) - filmDate(b) || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) =>
+        filmDate(a) - filmDate(b) ||
+        // Same day: the final version comes last, it replaced the others.
+        Number(a.workStatus === 'final') - Number(b.workStatus === 'final') ||
+        a.id.localeCompare(b.id)
+    );
 }
 
 /** Films shown in this run with a given figure. Discarded versions never appear. */

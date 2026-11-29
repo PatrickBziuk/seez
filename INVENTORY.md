@@ -43,7 +43,7 @@ TUMBLR TRÄUME (splinter, Phase 1) · STEMPEL AUS (shift, Phase 3) · ILLEGALE A
 | SZ-005 | Gl1tch | `#3FD8F0` | /images/figures/gl1tch-sheet.webp | en, de | 6 FUCK SUNO |
 | SZ-006 | Unknown | `#F39A4C` | /images/figures/unknown-sheet.webp | en, de | 1 WELTMEISTER |
 
-## Videos (23 im Katalog, 23 freigegeben)
+## Videos (26 im Katalog, 26 freigegeben)
 
 | ID | Titel | Song | Länge | Arbeitsstand | freigegeben |
 |---|---|---|---|---|---|
@@ -70,6 +70,9 @@ TUMBLR TRÄUME (splinter, Phase 1) · STEMPEL AUS (shift, Phase 3) · ILLEGALE A
 | attention_baby | ATTENTION, BABY | ab | 2:03 | final | ja |
 | beach_is_closed | BEACH IS CLOSED | bic | 4:35 | draft | ja |
 | target_audience | TARGET_AUDIENCE | ta | 3:02 | final | ja |
+| target_audience_f1 | TARGET_AUDIENCE | ta | 3:02 | draft | ja |
+| target_audience_f2 | TARGET_AUDIENCE | ta | 3:02 | draft | ja |
+| lume_questlog_rpg | QUESTLOG | questlog | 2:51 | draft | ja |
 
 ## Texte
 
