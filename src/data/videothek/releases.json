@@ -1107,6 +1107,153 @@
           }
         ]
       }
+    },
+    "lume_questlog_rpg": {
+      "approvedAt": "2026-11-29",
+      "version": "253210a7",
+      "note": "Ältere Fassung, Freigabe 29.11.2026",
+      "media": {
+        "full": {
+          "asset": "lume_questlog_rpg--253210a7--full.mp4",
+          "sha256": "253210a723be5faf7b0a73ba0be6227f62bdf4f15dc7c0c1e910d84d3ddd33a4",
+          "bytes": 19366994
+        },
+        "cover": {
+          "asset": "lume_questlog_rpg--253210a7--cover.jpg",
+          "sha256": "5e14ff9dd152847cb07d3d126be963860126780124d80bc6ac6c41ef7c64534d",
+          "bytes": 35970
+        },
+        "clip": {
+          "asset": "lume_questlog_rpg--253210a7--clip.mp4",
+          "sha256": "7fc0ad92c056d3dd685fb9a6908461636aeab612440849bb510c101b03264a19",
+          "bytes": 168076
+        },
+        "thumbs": [
+          {
+            "asset": "lume_questlog_rpg--253210a7--thumb1.jpg",
+            "sha256": "8fe7708dd3cd3ea8acbec8bce2dae54a844c8a4a5417c4d04988a4497288e5e5",
+            "bytes": 20858
+          },
+          {
+            "asset": "lume_questlog_rpg--253210a7--thumb2.jpg",
+            "sha256": "c973b0208f7b1c10c0b494fd112f6d90dc0a95e41e8d8d655f19c68cb4de54a3",
+            "bytes": 12238
+          },
+          {
+            "asset": "lume_questlog_rpg--253210a7--thumb3.jpg",
+            "sha256": "0b0332ef16c05e0ccbe7555a9a5407307404ef0e021e1ba8832e60c68bd81e98",
+            "bytes": 20592
+          },
+          {
+            "asset": "lume_questlog_rpg--253210a7--thumb4.jpg",
+            "sha256": "9d147007cb3880f3c4f80c2e7f7c0a2dd972b24e61a421ae549b26ce8273f99d",
+            "bytes": 16456
+          },
+          {
+            "asset": "lume_questlog_rpg--253210a7--thumb5.jpg",
+            "sha256": "b461c6ff52c033bbae24d17fea1e3e01a35e21dae3f1fba12d2f413f49e3a235",
+            "bytes": 18656
+          }
+        ]
+      }
+    },
+    "target_audience_f1": {
+      "approvedAt": "2026-11-29",
+      "version": "4df72b31",
+      "note": "Ältere Fassung, Freigabe 29.11.2026",
+      "media": {
+        "full": {
+          "asset": "target_audience_f1--4df72b31--full.mp4",
+          "sha256": "4df72b31552047b0a7eeeac06cdb64322d7ba97b654ef28f201135456aeeb1c4",
+          "bytes": 37284318
+        },
+        "cover": {
+          "asset": "target_audience_f1--4df72b31--cover.jpg",
+          "sha256": "7b4a3e9af6a08c7a53cf2686750d89fa675022c71f202df65e2f369c4710e26e",
+          "bytes": 48741
+        },
+        "clip": {
+          "asset": "target_audience_f1--4df72b31--clip.mp4",
+          "sha256": "d1faeb36b5021e38aae0c42c910282c99a4a10935f0e075523b200b629d5b94d",
+          "bytes": 1078261
+        },
+        "thumbs": [
+          {
+            "asset": "target_audience_f1--4df72b31--thumb1.jpg",
+            "sha256": "75b920a3965e534af314f05d73055167dff83b7e311e260a857ec075df4129d1",
+            "bytes": 11840
+          },
+          {
+            "asset": "target_audience_f1--4df72b31--thumb2.jpg",
+            "sha256": "0cc1221ed5f7bf1c0a9c301ba69da7e360368496a1a3e7260a4a8281faf4d2cd",
+            "bytes": 9110
+          },
+          {
+            "asset": "target_audience_f1--4df72b31--thumb3.jpg",
+            "sha256": "50cdc4108c50d0ebb256c3ba9f4bf681db456584794e6f6bb527690d0ddb7dcf",
+            "bytes": 26178
+          },
+          {
+            "asset": "target_audience_f1--4df72b31--thumb4.jpg",
+            "sha256": "c2023441958fa31e1945f2d2030a3c523e99250cf62b4b4fa3be527f60860438",
+            "bytes": 14821
+          },
+          {
+            "asset": "target_audience_f1--4df72b31--thumb5.jpg",
+            "sha256": "760e559f0beb5f8f2ee4c0a5a664701c9fab8f6e0e2ea10ef99ab093b4d0c3a9",
+            "bytes": 6207
+          }
+        ]
+      }
+    },
+    "target_audience_f2": {
+      "approvedAt": "2026-11-29",
+      "version": "f713504e",
+      "note": "Ältere Fassung, Freigabe 29.11.2026",
+      "media": {
+        "full": {
+          "asset": "target_audience_f2--f713504e--full.mp4",
+          "sha256": "f713504e8927297f85abbe7d96be06e8e815c72e666cc72eaee39b18a98bd987",
+          "bytes": 37379814
+        },
+        "cover": {
+          "asset": "target_audience_f2--f713504e--cover.jpg",
+          "sha256": "3cd2a54bc23049cf16bfe2f3a4c54f8db8256ba030750ee86aba8084eaaf1b3c",
+          "bytes": 37815
+        },
+        "clip": {
+          "asset": "target_audience_f2--f713504e--clip.mp4",
+          "sha256": "0a9bd19e89520ace7aedce375e552a3e3dce64e7f6786d290dd148940de9b33c",
+          "bytes": 149192
+        },
+        "thumbs": [
+          {
+            "asset": "target_audience_f2--f713504e--thumb1.jpg",
+            "sha256": "24b9dc3777f8327626625db6ba30c35d5da069b66848209f305f505bf3dd240b",
+            "bytes": 10855
+          },
+          {
+            "asset": "target_audience_f2--f713504e--thumb2.jpg",
+            "sha256": "7035a6bc9c0aa9ebfebe82f6cb4ee43159dda60729f8239aaeeb53f0bb4d1538",
+            "bytes": 9191
+          },
+          {
+            "asset": "target_audience_f2--f713504e--thumb3.jpg",
+            "sha256": "1f3bf07d98085ba81968d9b07b4b09d499ac9b03a7e3a9fc82bc8cd3f23b046a",
+            "bytes": 15272
+          },
+          {
+            "asset": "target_audience_f2--f713504e--thumb4.jpg",
+            "sha256": "e2b73dbe2b5b4b434e9f147f08b7ea392f7932ddbd887ec491f809529f9e89eb",
+            "bytes": 12733
+          },
+          {
+            "asset": "target_audience_f2--f713504e--thumb5.jpg",
+            "sha256": "e4da321c9ea71244e2276632baa279b04c4d32f4318d415a407dd7516d13bbce",
+            "bytes": 7026
+          }
+        ]
+      }
     }
   },
   "tracks": {
