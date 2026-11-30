@@ -246,7 +246,8 @@ export const SEEZ_CONFIG: SeezConfig = {
     limit: 50,
     perLocale: true,
     perCollection: true,
-    collections: ['books', 'projects', 'lab', 'life', 'music'],
+    // Only collections whose entries have pages (src/utils/rss.ts): today the songs
+    collections: ['music'],
   },
 };
 

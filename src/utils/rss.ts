@@ -1,96 +1,112 @@
-import { getPublicCollection } from '~/utils/publication';
-import type { CollectionEntry } from 'astro:content';
-import { getLocalizedUrl, type SupportedLanguage } from '~/utils/i18n';
+/**
+ * RSS items for /rss.xml and /<lang>/rss.xml.
+ *
+ * The feed lists exactly the song pages the build creates (same rule as
+ * src/pages/de/musik/[slug].astro and src/pages/en/music/[slug].astro) and links them
+ * with the address they really have (routes.ts). Collections without pages
+ * (projects, books, lab, life) and the overview texts "Musik"/"Music" are not in it.
+ *
+ * Only the EP is released: every other song is marked as work in progress and is
+ * dated by the last change of its page, never by the EP release.
+ */
 import { getSiteInfo, getRssConfig } from '~/config/seez.config';
+import { EP, SONG_EXTRAS, epTrack } from '~/data/songs';
+import { getSongRecords, isSong, pickEntry, type SongRecord } from '~/utils/music';
+import { sectionUrl, type Lang } from '~/utils/routes';
 
-type CollectionName = 'books' | 'projects' | 'lab' | 'life' | 'music';
-type Entry = CollectionEntry<CollectionName>;
+const TEXT = {
+  de: {
+    title: 'seez: Songs',
+    description: `Die Songs von Seez: die EP ${EP.title} und Songs, die noch in Arbeit sind.`,
+    wip: 'in Arbeit',
+    wipNote: 'Song in Arbeit, nicht auf der EP.',
+    epNote: (no: number) => `Track ${no} der EP ${EP.title}.`,
+  },
+  en: {
+    title: 'seez: songs',
+    description: `The songs by Seez: the EP ${EP.title} and songs that are still work in progress.`,
+    wip: 'work in progress',
+    wipNote: 'Work in progress, not on the EP.',
+    epNote: (no: number) => `Track ${no} of the EP ${EP.title}.`,
+  },
+} as const;
 
 function toDate(value?: string | Date): Date | undefined {
   if (!value) return undefined;
-  try {
-    return value instanceof Date ? value : new Date(value);
-  } catch {
-    return undefined;
-  }
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 export interface FeedItem {
   link: string;
   title: string;
-  description?: string;
-  pubDate: Date;
+  description: string;
+  pubDate?: Date;
 }
 
 export interface BuildRssOptions {
-  language?: SupportedLanguage;
-  collection?: CollectionName;
+  /** Language of the feed and of the pages it links to (default: German, the main language). */
+  language?: Lang;
 }
 
-export async function buildRssItems({ language, collection }: BuildRssOptions = {}): Promise<{
+/** A song page exists in `lang` when the song has an entry in that language or in the other one. */
+function hasSongPage(record: SongRecord, lang: Lang): boolean {
+  const other = record[lang === 'de' ? 'en' : 'de'];
+  const entry = record[lang] || other;
+  return Boolean(entry) && isSong(entry!);
+}
+
+function toItem(record: SongRecord, lang: Lang): FeedItem & { order: number } {
+  const t = TEXT[lang];
+  const entry = pickEntry(record, lang);
+  const track = epTrack(record.slug);
+  // The entry's own words only where they are written in the language of the page
+  const inPageLanguage = (entry.data.language || 'de') === lang;
+  const own = inPageLanguage ? entry.data.subtitle || entry.data.description : undefined;
+  const about = own || track?.note?.[lang] || SONG_EXTRAS[record.slug]?.note?.[lang];
+  const status = track ? t.epNote(track.no) : t.wipNote;
+
+  return {
+    link: sectionUrl(lang, 'music', record.slug),
+    // EP titles as on Spotify (EP_TRACKS); everything else says that it is not released
+    title: track ? track.title : `${entry.data.title} (${t.wip})`,
+    description: [status, about].filter(Boolean).join(' '),
+    pubDate: track
+      ? toDate(EP.released)
+      : toDate(entry.data.lastChangeDate || entry.data.updatedAt || entry.data.firstPublishedAt),
+    order: track?.no ?? 99,
+  };
+}
+
+export async function buildRssItems({ language = 'de' }: BuildRssOptions = {}): Promise<{
   items: FeedItem[];
   lastBuildDate: Date;
 }> {
   const rssConfig = getRssConfig();
+  const records = rssConfig.enabled && rssConfig.collections.includes('music') ? await getSongRecords() : [];
 
-  const collections = (collection ? [collection] : rssConfig.collections) as CollectionName[];
-  const allEntries: Entry[] = (
-    await Promise.all(
-      collections.map((c) =>
-        getPublicCollection(c)
-          .then((arr) => arr as Entry[])
-          .catch(() => {
-            return [] as Entry[];
-          })
-      )
+  const items: FeedItem[] = records
+    .filter((record) => hasSongPage(record, language))
+    .map((record) => toItem(record, language))
+    .sort(
+      (a, b) =>
+        (b.pubDate?.getTime() ?? 0) - (a.pubDate?.getTime() ?? 0) ||
+        a.order - b.order ||
+        a.title.localeCompare(b.title, language)
     )
-  ).flat();
+    .slice(0, rssConfig.limit)
+    .map(({ link, title, description, pubDate }) => ({ link, title, description, pubDate }));
 
-  const filtered = allEntries.filter((e) => {
-    const status = (e?.data?.publicationStatus as string | undefined) || 'draft';
-    const isDraftFlag = e?.data?.draft === true;
-    const langOk = language ? e?.data?.language === language : true;
-    return !isDraftFlag && status === 'published' && langOk;
-  });
-
-  const items: FeedItem[] = filtered
-    .map((e) => {
-      const idSlug = e.id.replace(/^[a-z]{2}\//, '').replace(/\.(md|mdx)$/i, '');
-      const lang = e.data.language || 'en';
-      const slugWithId = e.data.canonicalId ? `${idSlug}-${e.data.canonicalId}` : idSlug;
-      const path = `/${e.collection}/${slugWithId}`;
-      const link = getLocalizedUrl(path, lang);
-
-      const title = e.data.title || idSlug;
-      const description = e.data.description || undefined;
-      const published = toDate(e.data.firstPublishedAt || e.data.publishDate);
-      const updated = toDate(e.data.updatedAt || e.data.modifiedDate || e.data.lastChangeDate);
-      const pubDate = updated || published || new Date();
-
-      return { link, title, description, pubDate };
-    })
-    .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime())
-    .slice(0, rssConfig.limit);
-
-  const lastBuildDate = items.length > 0 ? items[0].pubDate : new Date();
+  const lastBuildDate = items.find((item) => item.pubDate)?.pubDate || new Date();
 
   return { items, lastBuildDate };
 }
 
-export function getRssChannelMeta(scope?: { language?: SupportedLanguage; collection?: CollectionName }) {
-  const siteInfo = getSiteInfo();
-  const baseTitle = siteInfo.name;
-  let suffix = ' — Recent content';
-  if (scope?.language && scope?.collection) {
-    suffix = ` — ${scope.language.toUpperCase()} ${scope.collection} updates`;
-  } else if (scope?.language) {
-    suffix = ` — ${scope.language.toUpperCase()} updates`;
-  } else if (scope?.collection) {
-    suffix = ` — ${scope.collection} updates`;
-  }
+export function getRssChannelMeta(language: Lang = 'de') {
   return {
-    title: `${baseTitle}${suffix}`,
-    description: siteInfo.description,
-    siteUrl: siteInfo.url,
+    title: TEXT[language].title,
+    description: TEXT[language].description,
+    siteUrl: getSiteInfo().url,
+    language,
   };
 }
