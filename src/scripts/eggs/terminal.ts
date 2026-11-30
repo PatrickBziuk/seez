@@ -324,7 +324,8 @@ const CSS = `
 .szt__line:focus-within{border-bottom-color:rgba(63,216,240,.5)}
 .szt__prompt{color:${GREEN};white-space:nowrap}
 .szt .szt__in{flex:1;min-width:0;height:auto;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font:inherit;caret-color:${CYAN};outline:none}
-.szt .szt__in:focus,.szt .szt__in:focus-visible{outline:0;box-shadow:none}
+/* the prompt line shows focus itself (underline above); a transparent outline still shows in forced colours */
+.szt .szt__in:focus-visible{outline:2px solid transparent !important;box-shadow:none}
 @media (max-width:640px){.szt{font-size:14px}.szt .szt__in{font-size:16px}}
 @media (prefers-reduced-motion:no-preference){
 .szt[open]{animation:szt-in .28s steps(4) both}

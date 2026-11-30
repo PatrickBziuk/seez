@@ -90,11 +90,13 @@ const since = entry.data.firstPublishedAt
 
 /* ---- Lead: composed only from data ---- */
 const ORD_DE = ['erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste'];
+// English running text: "the notebook", but names in capitals stay (SZ OS)
+const mediumEn = f.medium.en === f.medium.en.toUpperCase() ? f.medium.en : f.medium.en.toLowerCase();
 const ORD_EN = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
 const lead = de
   ? `${f.name} (${f.sz}) ist das ${ORD_DE[f.order - 1]} von sechs Fragmenten, Beiname „${f.alias.de}“. Medium: ${f.medium.de}.` +
     (track ? ` Auf der EP ${EP.title} gehört Track ${track.no}, ${track.title}, zu ${f.name}.` : '')
-  : `${f.name} (${f.sz}) is the ${ORD_EN[f.order - 1]} of six fragments, also called “${f.alias.en}”. Medium: ${f.medium.en.toLowerCase()}.` +
+  : `${f.name} (${f.sz}) is the ${ORD_EN[f.order - 1]} of six fragments, also called “${f.alias.en}”. Medium: ${mediumEn}.` +
     (track ? ` On the EP ${EP.title}, track ${track.no}, ${track.title}, belongs to ${f.name}.` : '');
 
 /* ---- Trivia: one line per real data point ---- */
@@ -287,7 +289,7 @@ const metadata = {
           {
             de
               ? `Jede Figur hat ein eigenes Medium. Bei ${f.name}: ${f.medium.de}. So sieht das Zitat dort aus:`
-              : `Each figure has its own medium. For ${f.name}: ${f.medium.en.toLowerCase()}. This is the quote as it appears there:`
+              : `Each figure has its own medium. For ${f.name}: ${mediumEn}. This is the quote as it appears there:`
           }
         </p>
         <div class="wiki-world">

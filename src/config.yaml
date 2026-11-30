@@ -26,7 +26,7 @@ site:
 
   # SEO verification
   # Only Activate if you want to use Google as a Service Provider
-  googleSiteVerificationId: xxxxxxxxxxxxxxxxxx # Google Search Console verification ID
+  # googleSiteVerificationId: (leer: kein Platzhalter im Seitenkopf)
 
 # -----------------------------------------------------------------------------
 # THEME & DESIGN SYSTEM

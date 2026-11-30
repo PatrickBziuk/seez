@@ -50,5 +50,69 @@ let n = 0;
   }
   .sz-lyrics__line {
     display: block;
+    position: relative;
+    scroll-margin-top: 96px;
+  }
+  /* A line opened by its link (#z12) or clicked: marked in the figure colour */
+  .sz-lyrics__line:target:not(.is-unmarked),
+  .sz-lyrics__line.is-marked {
+    margin-inline: calc(var(--sp-2) * -1);
+    padding-inline: var(--sp-2);
+    background: color-mix(in srgb, var(--fig, var(--text)) 20%, transparent);
+    box-shadow: inset 3px 0 0 var(--fig, var(--text));
+  }
+  .sz-lyrics:global(.is-live) .sz-lyrics__line {
+    cursor: pointer;
+  }
+  .sz-lyrics :global(.sz-lyrics__saved) {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 2px 8px;
+    background: var(--bg);
+    border: 1px solid var(--fig, var(--line-strong));
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
   }
 </style>
+
+<script>
+  // Small beauty: every lyrics line is a save point. A click marks the line, puts its
+  // anchor into the address bar and copies the link. Selecting text does nothing.
+  const de = !document.documentElement.lang.startsWith('en');
+  document.querySelectorAll<HTMLElement>('.sz-lyrics').forEach((block) => {
+    block.classList.add('is-live');
+    let note: HTMLElement | null = null;
+    let timer = 0;
+    block.addEventListener('click', (e) => {
+      const line = e.target instanceof Element ? e.target.closest<HTMLElement>('.sz-lyrics__line') : null;
+      if (!line?.id || getSelection()?.toString()) return;
+      document.querySelectorAll('.sz-lyrics__line.is-marked').forEach((l) => l.classList.remove('is-marked'));
+      document.querySelectorAll('.sz-lyrics__line:target').forEach((l) => l.classList.add('is-unmarked'));
+      line.classList.remove('is-unmarked');
+      line.classList.add('is-marked');
+      history.replaceState(null, '', '#' + line.id);
+      const say = (text: string) => {
+        note?.remove();
+        clearTimeout(timer);
+        note = document.createElement('span');
+        note.className = 'sz-lyrics__saved';
+        note.setAttribute('role', 'status');
+        note.textContent = text;
+        line.append(note);
+        timer = window.setTimeout(() => note?.remove(), 1800);
+      };
+      const set = de ? '▶ Speicherpunkt' : '▶ Save point';
+      (navigator.clipboard?.writeText(location.href) ?? Promise.reject()).then(
+        () => say(set + (de ? ' · Link kopiert' : ' · link copied')),
+        () => say(set)
+      );
+    });
+  });
+</script>

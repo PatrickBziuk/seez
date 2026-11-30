@@ -7,6 +7,7 @@
  */
 import { FIGURES } from '~/data/figures';
 import type { PlayableTrack } from '~/utils/media';
+import { EP } from '~/data/songs';
 
 export interface Props {
   items: PlayableTrack[];
@@ -34,6 +35,7 @@ const listVisible = showList ?? list;
   first && (
     <div
       class:list={['sz-player', `sz-player--${variant}`, { 'sz-player--list': list }, className]}
+      data-album={EP.title}
       data-player
       data-player-id={id}
       role="group"
@@ -453,6 +455,31 @@ const listVisible = showList ?? list;
       cur.textContent = '0:00';
       if (autoplay) audio.play().catch(() => {});
     };
+
+    // Small beauty: the system's media controls (lock screen, headphones, keyboard keys)
+    // show the track and can skip. Text only, nothing is sent anywhere.
+    const announce = () => {
+      if (!('mediaSession' in navigator) || !('MediaMetadata' in window)) return;
+      const it = items[index];
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: it?.dataset.title || title.textContent || '',
+        artist: 'Seez',
+        album: root.dataset.album || '',
+      });
+      const set = (a: MediaSessionAction, f: (() => void) | null) => {
+        try {
+          navigator.mediaSession.setActionHandler(a, f);
+        } catch {
+          /* action not supported here */
+        }
+      };
+      set('play', () => void audio.play().catch(() => {}));
+      set('pause', () => audio.pause());
+      const many = items.length > 1;
+      set('previoustrack', many ? () => select((index - 1 + items.length) % items.length, true) : null);
+      set('nexttrack', many ? () => select((index + 1) % items.length, true) : null);
+    };
+    audio.addEventListener('play', announce);
 
     play.addEventListener('click', () => (audio.paused ? audio.play().catch(() => {}) : audio.pause()));
     items.forEach((b, i) =>
