@@ -1,0 +1,724 @@
+---
+/**
+ * Videothek · Animationen — every animation of the music videos as reusable sets.
+ * Data: src/data/videothek/bausteine.json (scripts/videothek/import-bausteine.mjs),
+ * preview clips in public/videothek/bausteine (only from released films), the kit's
+ * code in public/videothek/kit (MIT). Figure art and songs are not part of the download.
+ * Clips play muted on hover, focus or tap; nothing plays by itself.
+ */
+import type { GetStaticPaths } from 'astro';
+import Layout from '~/layouts/PageLayout.astro';
+import PageHead from '~/components/seez/PageHead.astro';
+import { SUPPORTED_LANGUAGES } from '~/utils/i18n';
+import { showVideothek } from '~/utils/videothek';
+import { FIGURES, getFigure } from '~/data/figures';
+import { sectionUrl, type Lang } from '~/utils/routes';
+import data from '~/data/videothek/bausteine.json';
+
+export const getStaticPaths = (() =>
+  showVideothek() ? SUPPORTED_LANGUAGES.map((lang) => ({ params: { lang } })) : []) satisfies GetStaticPaths;
+
+const { lang } = Astro.params as { lang: Lang };
+const de = lang === 'de';
+const KIT = '/videothek/kit/';
+const CLIPS = '/videothek/bausteine/';
+const vt = sectionUrl(lang, 'videothek');
+
+type Tpl = (typeof data.templates)[number];
+const byId = new Map(data.templates.map((t) => [t.id, t]));
+const sets = data.sets.map((s) => ({ ...s, items: s.templates.map((id) => byId.get(id)).filter(Boolean) as Tpl[] }));
+const kitFiles = new Set(data.kit.map((k) => k.file));
+const filesOf = (modules: string) =>
+  [...new Set(modules.match(/[a-z0-9-]+\.js/g) || [])].filter((f) => kitFiles.has(f));
+const kb = (b: number) => `${Math.max(1, Math.round(b / 1024))} KB`;
+const figName = (id: string) => getFigure(id)?.name || id;
+const bestFor = (t: Tpl) =>
+  Object.entries(t.fits as Record<string, number>)
+    .filter(([, v]) => v >= 2)
+    .map(([k]) => figName(k));
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+const STATE: Record<string, string> = {
+  fertig: de ? 'fertig' : 'ready',
+  teils: de ? 'teils fertig' : 'partly ready',
+  bleibt: de ? 'Einzelstücke' : 'one-offs',
+};
+const TYPE: Record<string, string> = de
+  ? { Animation: 'Animation', Szene: 'Szene', Sequenz: 'Sequenz', Technik: 'Technik' }
+  : { Animation: 'Animation', Szene: 'Scene', Sequenz: 'Sequence', Technik: 'Technique' };
+const types = Object.keys(TYPE);
+const ready = data.templates.filter((t) => t.ready).length;
+type Recipe = { medium: string; steps: [string, string[], string][]; gap: string };
+const recipeData = data.recipes as unknown as Record<string, Recipe>;
+const recipes = FIGURES.filter((f) => recipeData[f.id]).map((f) => ({ f, r: recipeData[f.id] }));
+
+const snippet = `<canvas id="c" width="1920" height="1080"></canvas>
+<script src="seez-core.js"></script>
+<script src="motifs.js"></script>
+<script src="words.js"></script>
+<script>
+const S = Seez, C = { col: '#ff3fb4', hi: '#ffe9f6', bg: '#12040c' };
+const F = S.film({ duration: 16, fps: 30, canvas: document.getElementById('c') });
+const zeile = { words: [{ w: 'Jedes', s: 1, e: 1.6 }, { w: 'Bild', s: 1.6, e: 2.2 }], s: 1, e: 2.2 };
+
+F.scene(0, 16, (c, t) => {
+  c.fillStyle = C.bg; c.fillRect(0, 0, 1920, 1080);
+  Motifs.rings(c, t, { col: C.col });
+  Words.twoFont(c, t, zeile, { emph: ['bild'], col: C.hi });
+});
+F.start();
+</script>`;
+
+const metadata = {
+  title: de ? 'Animationen · Videothek' : 'Animations · Videothek',
+  description: de
+    ? `${data.templates.length} Animationen aus den Seelensplitter-Musikvideos, sortiert in ${sets.length} Sets. Mit Vorschau, Beschreibung und dem Code zum Mitnehmen.`
+    : `${data.templates.length} animations from the Seelensplitter music videos in ${sets.length} sets. With previews, notes and the code to take along.`,
+};
+---
+
+<Layout metadata={metadata} mainClass="an">
+  <PageHead
+    title={de ? 'Animationen' : 'Animations'}
+    label={de ? 'Videothek · Hinterzimmer' : 'Videothek · back room'}
+    lead={de
+      ? `Alles, was sich in den Musikvideos bewegt, liegt hier als Baustein: ${data.templates.length} Animationen in ${sets.length} Sets. Ansehen, verstehen, mitnehmen.`
+      : `Everything that moves in the music videos is a building block here: ${data.templates.length} animations in ${sets.length} sets. Watch, understand, take along.`}
+    crumbs={[{ href: vt, text: 'Videothek' }, { text: de ? 'Animationen' : 'Animations' }]}
+  />
+
+  <section class="sz-container sz-container--wide sz-section an__start" aria-labelledby="start-h">
+    <div class="an__startgrid">
+      <div class="sz-stack">
+        <h2 class="sz-h2" id="start-h">{de ? 'So benutzt du sie' : 'How to use them'}</h2>
+        <ol class="an__steps">
+          <li>
+            {de ? 'Baukasten laden und entpacken.' : 'Download the kit and unpack it.'}
+          </li>
+          <li>
+            {
+              de
+                ? 'Im Ordner einen kleinen Server starten und das Startbeispiel öffnen. Es läuft ohne weitere Dateien.'
+                : 'Start a small server in the folder and open the start example. It runs without any other files.'
+            }
+          </li>
+          <li>
+            {
+              de
+                ? 'Palette, Text und Figur tauschen. Jeder Baustein ist eine Funktion der Zeit: gleiche Zeit, gleiches Bild.'
+                : 'Swap palette, text and figure. Every block is a function of time: same time, same frame.'
+            }
+          </li>
+        </ol>
+        <div class="sz-btn-row">
+          <a class="sz-btn sz-btn--primary" href={`${KIT}seez-kit.zip`} download>
+            {de ? 'Baukasten laden' : 'Download the kit'} (ZIP, {kb(data.zipBytes)})
+          </a>
+          <a class="sz-btn" href={`${KIT}${de ? 'LIESMICH.md' : 'README.md'}`}>{de ? 'Anleitung' : 'Readme'}</a>
+        </div>
+        <p class="sz-muted an__license">
+          {
+            de
+              ? 'Der Code steht unter der MIT-Lizenz: benutzen, ändern, weitergeben, auch kommerziell. Die Figuren, ihre Bilder, die Songs und die Videos gehören nicht dazu und liegen nicht im Download.'
+              : 'The code is MIT licensed: use it, change it, pass it on, commercially too. The figures, their artwork, the songs and the videos are not part of it and are not in the download.'
+          }
+          {' '}
+          <a class="sz-link" href={`${KIT}LICENSE.txt`}>{de ? 'Lizenztext' : 'License text'}</a>
+        </p>
+      </div>
+      <figure class="an__live">
+        <iframe
+          src={`${KIT}beispiel.html?t=7.1`}
+          title={de ? 'Startbeispiel, läuft live im Browser' : 'Start example, running live in the browser'}
+          loading="lazy"></iframe>
+        <figcaption class="sz-muted">
+          {
+            de
+              ? 'Das Startbeispiel aus dem Download, live gerechnet. Zum Abspielen hineinklicken und die Leertaste drücken.'
+              : 'The start example from the download, rendered live. Click inside and press space to play.'
+          }
+        </figcaption>
+      </figure>
+    </div>
+    <div class="an__code">
+      <div class="an__codehead">
+        <span class="sz-label">{de ? 'Kleinstes Beispiel' : 'Smallest example'}</span>
+        <button type="button" class="sz-btn an__copy" data-copy data-done={de ? 'Kopiert' : 'Copied'}
+          >{de ? 'Kopieren' : 'Copy'}</button
+        >
+      </div>
+      <pre tabindex="0"><code data-copy-src>{snippet}</code></pre>
+    </div>
+  </section>
+
+  <section class="sz-container sz-container--wide sz-section" aria-labelledby="sets-h">
+    <h2 class="sz-h2" id="sets-h">{de ? 'Die Sets' : 'The sets'}</h2>
+    <p class="sz-muted an__count">
+      {
+        de
+          ? `${ready} von ${data.templates.length} Animationen sind fertige Funktionen im Baukasten. Der Rest steckt noch in seinem Film und ist als Idee beschrieben.`
+          : `${ready} of ${data.templates.length} animations are ready-made functions in the kit. The rest still lives inside its film and is described as an idea.`
+      }
+      {!de && ' Notes are in German.'}
+    </p>
+    <nav class="an__nav" aria-label={de ? 'Sets' : 'Sets'}>
+      {
+        sets.map((s) => (
+          <a href={`#set-${s.id}`}>
+            {s.name} <span>{s.items.length}</span>
+          </a>
+        ))
+      }
+    </nav>
+    <div class="an__filter" role="group" aria-label={de ? 'Filter' : 'Filter'}>
+      <button type="button" class="an__chip" data-filter="" aria-pressed="true">{de ? 'Alle' : 'All'}</button>
+      {
+        types.map((t) => (
+          <button type="button" class="an__chip" data-filter={t} aria-pressed="false">
+            {TYPE[t]}
+          </button>
+        ))
+      }
+      <label class="an__only"
+        ><input type="checkbox" data-only-ready /> {de ? 'nur fertige Funktionen' : 'ready functions only'}</label
+      >
+    </div>
+  </section>
+
+  {
+    sets.map((s) => (
+      <section
+        class="sz-container sz-container--wide sz-section an__set"
+        id={`set-${s.id}`}
+        aria-labelledby={`h-${s.id}`}
+        data-set
+      >
+        <div class="an__sethead">
+          <h3 class="sz-h2" id={`h-${s.id}`}>
+            {s.name}
+          </h3>
+          <span class:list={['an__state', `an__state--${s.state}`]}>{STATE[s.state] || s.state}</span>
+        </div>
+        <p class="an__setdesc">{s.desc}</p>
+        {s.modules && (
+          <p class="an__modules">
+            <code>{s.modules}</code>
+          </p>
+        )}
+        {filesOf(s.modules).length > 0 && (
+          <p class="an__files">
+            {filesOf(s.modules).map((f) => (
+              <a class="sz-link" href={`${KIT}${f}`} download>
+                {f}
+              </a>
+            ))}
+          </p>
+        )}
+        <ul class="an__grid">
+          {s.items.map((t) => (
+            <li class="an__card" id={`a-${t.id}`} data-type={t.type} data-ready={t.ready ? '1' : '0'}>
+              {t.clip && (
+                <button
+                  type="button"
+                  class="an__clip"
+                  data-clip
+                  aria-label={de ? `${t.name}: Vorschau abspielen` : `${t.name}: play preview`}
+                >
+                  <video
+                    src={`${CLIPS}${t.id}.mp4`}
+                    poster={`${CLIPS}${t.id}.jpg`}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                    width="480"
+                    height="270"
+                  />
+                  <span class="an__playmark" aria-hidden="true">
+                    ▶
+                  </span>
+                </button>
+              )}
+              <div class="an__body">
+                <p class="an__meta">
+                  <span class="an__type">{TYPE[t.type] || t.type}</span>
+                  {!t.ready && <span class="an__idea">{de ? 'nur im Film' : 'in the film only'}</span>}
+                </p>
+                <h4 class="an__name">{t.name}</h4>
+                <p class="an__desc">{t.desc}</p>
+                {t.ref && (
+                  <p class="an__ref">
+                    <code>{t.ref}</code>
+                  </p>
+                )}
+                {t.needs && (
+                  <p class="an__needs">
+                    <span>{de ? 'Braucht' : 'Needs'}:</span> {t.needs}
+                  </p>
+                )}
+                {bestFor(t).length > 0 && (
+                  <p class="an__needs">
+                    <span>{de ? 'Passt besonders zu' : 'Fits best'}:</span> {bestFor(t).join(', ')}
+                  </p>
+                )}
+                {t.film && (
+                  <a class="sz-link an__film" href={`${vt}#${t.film}`}>
+                    {de ? `Im Film bei ${mmss(t.at)}` : `In the film at ${mmss(t.at)}`}
+                  </a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <section class="sz-container sz-container--wide sz-section" aria-labelledby="rez-h">
+    <h2 class="sz-h2" id="rez-h">{de ? 'Rezepte je Figur' : 'Recipes per figure'}</h2>
+    <p class="sz-muted">
+      {
+        de
+          ? 'Welche Bausteine ein ganzes Video tragen, von Intro bis Outro. Jede Figur hat ihr eigenes Medium.'
+          : 'Which blocks carry a whole video, from intro to outro. Each figure has its own medium.'
+      }
+    </p>
+    <div class="an__recipes">
+      {
+        recipes.map(({ f, r }) => {
+          return (
+            <details class="an__recipe" style={`--fig:${f.accent.dark}`}>
+              <summary>
+                <span class="an__rname">{f.name}</span>
+                <span class="sz-muted">{r.medium}</span>
+              </summary>
+              <ol>
+                {r.steps.map(([part, ids, text]) => (
+                  <li>
+                    <strong>{part}</strong> {text}
+                    <span class="an__rlinks">
+                      {ids
+                        .filter((id) => byId.has(id))
+                        .map((id) => (
+                          <a class="sz-link" href={`#a-${id}`}>
+                            {byId.get(id)!.name}
+                          </a>
+                        ))}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p class="sz-muted">{r.gap}</p>
+            </details>
+          );
+        })
+      }
+    </div>
+  </section>
+
+  <section class="sz-container sz-container--wide sz-section" aria-labelledby="files-h">
+    <h2 class="sz-h2" id="files-h">{de ? 'Alle Dateien' : 'All files'}</h2>
+    <div class="an__tablewrap">
+      <table class="an__table">
+        <thead>
+          <tr>
+            <th scope="col">{de ? 'Datei' : 'File'}</th>
+            <th scope="col">{de ? 'Inhalt' : 'Contents'}</th>
+            <th scope="col">{de ? 'Größe' : 'Size'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            data.kit.map((k) => (
+              <tr>
+                <th scope="row">
+                  <a class="sz-link" href={`${KIT}${k.file}`} download>
+                    {k.file}
+                  </a>
+                </th>
+                <td>{k.about}</td>
+                <td>{kb(k.bytes)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <a class="sz-btn" href={vt}>{de ? 'Zurück zur Videothek' : 'Back to the Videothek'}</a>
+  </section>
+</Layout>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hover = matchMedia('(hover: hover)').matches;
+  document.querySelectorAll<HTMLButtonElement>('[data-clip]').forEach((btn) => {
+    const v = btn.querySelector('video')!;
+    const on = () => {
+      btn.classList.add('is-on');
+      v.play().catch(() => btn.classList.remove('is-on'));
+    };
+    const off = () => {
+      btn.classList.remove('is-on');
+      v.pause();
+    };
+    if (hover && !reduce) {
+      btn.addEventListener('pointerenter', on);
+      btn.addEventListener('pointerleave', off);
+    }
+    btn.addEventListener('click', () => (v.paused ? on() : off()));
+    btn.addEventListener('blur', off);
+  });
+
+  // Filter: type chips and "ready only"; sets without a visible card are hidden.
+  let type = '';
+  const only = document.querySelector<HTMLInputElement>('[data-only-ready]');
+  const chips = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const apply = () => {
+    document.querySelectorAll<HTMLElement>('[data-set]').forEach((set) => {
+      let shown = 0;
+      set.querySelectorAll<HTMLElement>('.an__card').forEach((card) => {
+        const ok = (!type || card.dataset.type === type) && (!only?.checked || card.dataset.ready === '1');
+        card.hidden = !ok;
+        if (ok) shown++;
+      });
+      set.hidden = shown === 0;
+    });
+  };
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      type = chip.dataset.filter || '';
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      apply();
+    })
+  );
+  only?.addEventListener('change', apply);
+
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
+  const src = document.querySelector<HTMLElement>('[data-copy-src]');
+  copy?.addEventListener('click', async () => {
+    const label = copy.textContent;
+    try {
+      await navigator.clipboard.writeText(src?.textContent || '');
+      copy.textContent = copy.dataset.done || '';
+      setTimeout(() => (copy.textContent = label), 1600);
+    } catch {
+      const r = document.createRange();
+      if (src) r.selectNodeContents(src);
+      getSelection()?.removeAllRanges();
+      getSelection()?.addRange(r);
+    }
+  });
+</script>
+
+<style>
+  .an__startgrid {
+    display: grid;
+    gap: var(--sp-6);
+    align-items: start;
+  }
+  @media (min-width: 60rem) {
+    .an__startgrid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+  }
+  .an__steps {
+    list-style: decimal;
+    margin: 0;
+    padding-left: 1.3em;
+    display: grid;
+    gap: var(--sp-2);
+    max-width: 56ch;
+  }
+  .an__license {
+    max-width: 60ch;
+    font-size: var(--fs-sm);
+  }
+  .an__live {
+    margin: 0;
+  }
+  .an__live iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--line);
+    background: #000;
+  }
+  .an__live figcaption {
+    margin-top: var(--sp-2);
+    font-size: var(--fs-sm);
+  }
+  .an__code {
+    margin-top: var(--sp-6);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    min-width: 0;
+  }
+  .an__codehead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .an__copy {
+    padding: 4px 12px;
+    font-size: var(--fs-sm);
+  }
+  .an__code pre {
+    margin: 0;
+    padding: var(--sp-4);
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+  }
+  .an__count {
+    max-width: 70ch;
+  }
+  .an__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin-top: var(--sp-4);
+  }
+  .an__nav a {
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    color: var(--text);
+    text-decoration: none;
+    font-size: var(--fs-sm);
+  }
+  .an__nav a:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
+  .an__nav span {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-left: 4px;
+  }
+  .an__filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-top: var(--sp-5);
+  }
+  .an__chip {
+    padding: 6px 14px;
+    border: 1px solid var(--line-strong);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-sm);
+    cursor: pointer;
+  }
+  .an__chip[aria-pressed='true'] {
+    background: var(--invert-bg);
+    color: var(--invert-text);
+  }
+  .an__only {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: var(--sp-3);
+    font-size: var(--fs-sm);
+  }
+  .an__set {
+    scroll-margin-top: 5rem;
+  }
+  .an__sethead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-3);
+  }
+  .an__state {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 8px;
+    border: 1px solid var(--line-strong);
+    color: var(--text-muted);
+  }
+  .an__state--fertig {
+    color: var(--text);
+  }
+  .an__setdesc {
+    max-width: 75ch;
+    margin-top: var(--sp-2);
+  }
+  .an__modules,
+  .an__ref {
+    margin: var(--sp-2) 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+  .an__files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    margin: var(--sp-2) 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+  }
+  .an__grid {
+    list-style: none;
+    margin: var(--sp-5) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--sp-4);
+  }
+  .an__card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    min-width: 0;
+    scroll-margin-top: 5rem;
+  }
+  .an__card:target {
+    border-color: var(--text);
+  }
+  .an__clip {
+    position: relative;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: #000;
+    cursor: pointer;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .an__clip video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .an__playmark {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    background: var(--invert-bg);
+    color: var(--invert-text);
+    font-size: 13px;
+    transition: opacity var(--motion-fast, 150ms);
+  }
+  .an__clip.is-on .an__playmark {
+    opacity: 0;
+  }
+  .an__body {
+    padding: var(--sp-3);
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+  .an__meta {
+    display: flex;
+    gap: var(--sp-2);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .an__idea {
+    color: var(--text);
+    border-bottom: 1px dashed var(--line-strong);
+  }
+  .an__name {
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: 1.25;
+  }
+  .an__desc {
+    margin: 0;
+    font-size: var(--fs-sm);
+  }
+  .an__needs {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+  .an__needs span {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .an__film {
+    font-size: var(--fs-sm);
+    justify-self: start;
+  }
+  .an__recipes {
+    display: grid;
+    gap: var(--sp-2);
+    margin-top: var(--sp-4);
+  }
+  .an__recipe {
+    border: 1px solid var(--line);
+    border-left: 6px solid var(--fig, var(--line-strong));
+    background: var(--surface);
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .an__recipe summary {
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    align-items: baseline;
+  }
+  .an__rname {
+    font-weight: 700;
+    font-size: var(--fs-md);
+  }
+  .an__recipe ol {
+    margin: var(--sp-3) 0;
+    padding-left: 1.3em;
+    display: grid;
+    gap: var(--sp-2);
+  }
+  .an__rlinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: var(--fs-sm);
+  }
+  .an__tablewrap {
+    overflow-x: auto;
+    margin: var(--sp-4) 0 var(--sp-5);
+  }
+  .an__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+  }
+  .an__table th,
+  .an__table td {
+    text-align: left;
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .an__table th[scope='row'] {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .an__table td:last-child {
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+  }
+</style>

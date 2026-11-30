@@ -1319,6 +1319,7 @@
     "/[lang]/tags",
     "/[lang]/texte/[slug].astro",
     "/[lang]/texte",
+    "/[lang]/videothek/animationen.astro",
     "/[lang]/videothek",
     "/404.astro",
     "/de/archiv",

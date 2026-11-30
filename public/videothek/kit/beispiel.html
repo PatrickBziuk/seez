@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>seez-kit · Startbeispiel</title>
+<style>html,body{margin:0;background:#000;height:100%;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}.capture canvas{width:1920px;height:1080px}</style>
+</head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="seez-core.js"></script>
+<script src="motifs.js"></script>
+<script src="words.js"></script>
+<script src="fx.js"></script>
+<script>
+/* Startbeispiel: läuft ohne eigene Dateien. Über einen kleinen lokalen Server öffnen, zum Beispiel
+ *   python3 -m http.server   →   http://localhost:8000/beispiel.html
+ * Jedes Bild ist eine Funktion der Zeit t: kein Math.random, keine Timer. ?t=3.2 zeigt ein Standbild.
+ * Eigene Figur: PNG mit Alpha laden (Seez.img) und als Sprite übergeben (Seez.sprite).
+ * Eigener Song: tools/analyze_audio.py erzeugt audio_map.json, dann Seez.audio(map) statt Seez.metronome. */
+const S = Seez, DUR = 16, BPM = 96;
+const F = S.film({ duration: DUR, fps: 30, canvas: document.getElementById('c') });
+const C = { col: '#ff3fb4', hi: '#ffe9f6', bg: '#12040c', acc: '#36f57a' };      // eigene Palette
+const A = S.metronome(BPM, DUR);                                                    // Schläge ohne Song
+
+// Ein Sprite ohne Bilddatei: ein Splitter, auf eine Leinwand gezeichnet
+const shard = S.sprite(S.canvas(120, 160, (x) => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(60, 0); x.lineTo(118, 70); x.lineTo(74, 158); x.lineTo(6, 96); x.closePath(); x.fill(); }));
+
+// Textzeilen mit Wortzeiten: hier ein Wort je Schlag. Mit einem Song kommen sie aus lyrics.json.
+const beat = 60 / BPM;
+const zeile = (text, start) => { const words = text.split(' ').map((w, i) => ({ w, s: start + i * beat, e: start + (i + 1) * beat })); return { words, s: start, e: start + words.length * beat }; };
+const L = S.lyrics.wrap([zeile('Jedes Bild ist eine Funktion der Zeit', 1), zeile('Tausch die Farbe tausch die Figur', 7), zeile('Der Baustein bleibt derselbe', 11.5)]);
+
+F.scene(0, DUR, (c, t) => {
+  c.fillStyle = C.bg; c.fillRect(0, 0, 1920, 1080);
+  Motifs.rings(c, t, { col: C.acc, lw: 10 });
+  Motifs.swarm(c, t, { sprites: [shard], tint: C.col, n: 160, size: [30, 110], speed: [80, 320], conv: S.sst(11, 15, t) });
+  Words.twoFont(c, t, L.active(t), { emph: ['funktion', 'zeit', 'farbe', 'figur', 'baustein'], col: C.hi, fontItalic: 'Georgia, "Times New Roman", serif', fontCaps: 'Impact, "Arial Black", sans-serif' });
+  Fx.animePost(c, t, { impact: .5 * A.pulse(t, .1) * S.sst(6.8, 7, t) * (1 - S.sst(7.4, 7.6, t)), impactCol: C.col, vig: .5 });
+});
+F.start();
+</script>
+</body></html>

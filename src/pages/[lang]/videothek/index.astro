@@ -209,11 +209,16 @@ const metadata = {
     <p class="sz-muted">
       {
         de
-          ? 'Engine, Bausteine und Konzepte sind offen auf GitHub. Hier im Regal stehen nur die Filme, die freigegeben sind.'
-          : 'Engine, building blocks and concepts are open on GitHub. Only released films stand on this shelf.'
+          ? 'Alle Animationen aus den Filmen liegen als Sets im Hinterzimmer: mit Vorschau, Beschreibung und dem Code zum Mitnehmen. Hier im Regal stehen nur die Filme, die freigegeben sind.'
+          : 'Every animation from the films is kept as sets in the back room: with previews, notes and the code to take along. Only released films stand on this shelf.'
       }
     </p>
-    <a class="sz-btn" href={sectionUrl(lang, 'workshop')}>{de ? 'Zur Werkstatt' : 'To the workshop'}</a>
+    <div class="sz-btn-row">
+      <a class="sz-btn sz-btn--primary" href={`${sectionUrl(lang, 'videothek')}/animationen`}>
+        {de ? 'Zu den Animationen' : 'To the animations'}
+      </a>
+      <a class="sz-btn" href={sectionUrl(lang, 'workshop')}>{de ? 'Zur Werkstatt' : 'To the workshop'}</a>
+    </div>
   </section>
 
   <p class="sr-only" aria-live="polite" data-vt-live></p>
