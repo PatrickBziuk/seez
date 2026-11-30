@@ -478,6 +478,7 @@ const metadata = {
       b.classList.remove('is-starting');
       b.classList.add('is-off');
       b.setAttribute('aria-pressed', 'true');
+      window.dispatchEvent(new CustomEvent('sz-found', { detail: 'neon' }));
       if (tubes.every((t) => t.classList.contains('is-off'))) return startIntro();
       timers.set(b, window.setTimeout(() => relight(b), TUBE_MS));
     });
@@ -485,6 +486,7 @@ const metadata = {
 
   function startIntro() {
     if (!intro || !sign) return;
+    window.dispatchEvent(new CustomEvent('sz-found', { detail: 'intro' }));
     showing = true;
     timers.forEach((id) => clearTimeout(id));
     timers.clear();

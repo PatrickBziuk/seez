@@ -8,21 +8,62 @@
  *  tab hidden              a figure speaks in the tab title               ./titles
  *  DevTools console        greeting                                       ./greeting
  *  "spiegel" / "mirror"    Splinter's mirror                              ./mirror
+ *  "1337" / "leet"         Gl1tch turns the page into leetspeak           ./leet
+ *  ↑ ↑ ↓ ↓ ← → ← → B A     "Ein Bruch": the screen cracks into six shards ./crack
+ *  00:00 to 04:59          a quiet line from Drift in the footer          (here)
  *
  * No storage, no cookies, nothing third-party. Every effect respects reduced motion.
  */
-import { pageLang, inField, dialogOpen, reducedMotion } from './shared';
+import { pageLang, inField, dialogOpen, reducedMotion, found } from './shared';
 
 const lang = pageLang();
 
 /* ---------- Terminal: ` / ^ (dead key on German layouts) and "sudo" ---------- */
-const openTerminal = (prefill = '', viaKey = false) =>
-  import('./terminal').then((m) => m.openTerminal({ prefill, viaKey }));
+const openTerminal = (prefill = '', viaKey = false) => {
+  found('terminal');
+  return import('./terminal').then((m) => m.openTerminal({ prefill, viaKey }));
+};
+const runMirror = () => {
+  found('mirror');
+  import('./mirror').then((m) => m.mirror());
+};
+const runLeet = () => {
+  found('leet');
+  import('./leet').then((m) => m.leetspeak());
+};
+const runCrack = () => {
+  found('crack');
+  import('./crack').then((m) => m.crack());
+};
+
+/* The old cheat sequence. Arrow keys keep scrolling, nothing is prevented. */
+const CHEAT = [
+  'ArrowUp',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowRight',
+  'b',
+  'a',
+];
+let cheatAt = 0;
 
 let typed = '';
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || inField(e.target) || dialogOpen()) return;
   const k = e.key;
+  const want = CHEAT[cheatAt];
+  if (k === want || k.toLowerCase() === want) cheatAt++;
+  else cheatAt = k === 'ArrowUp' ? (cheatAt === 2 ? 2 : 1) : 0; // a third ↑ still ends in ↑ ↑
+  if (cheatAt === CHEAT.length) {
+    cheatAt = 0;
+    typed = '';
+    runCrack();
+    return;
+  }
   const tick = k === '`' || k === '^' || (k === 'Dead' && /^(Backquote|IntlBackslash|Equal)$/.test(e.code));
   if (tick) {
     e.preventDefault();
@@ -37,7 +78,10 @@ document.addEventListener('keydown', (e) => {
     openTerminal('sudo ');
   } else if (typed.endsWith('spiegel') || typed.endsWith('mirror')) {
     typed = '';
-    import('./mirror').then((m) => m.mirror());
+    runMirror();
+  } else if (typed.endsWith('1337') || typed.endsWith('leet')) {
+    typed = '';
+    runLeet();
   }
 });
 
@@ -68,6 +112,7 @@ const canSave = () =>
 function startSaver(force = false) {
   if (saverOn || (!force && !canSave())) return;
   saverOn = true;
+  found('drift');
   import('./screensaver').then((m) =>
     m.startScreensaver(() => {
       saverOn = false;
@@ -118,7 +163,10 @@ if (mark) {
     y0 = e.clientY;
     cancel();
     const egg = import('./spray');
-    hold = window.setTimeout(() => egg.then((m) => m.spray(mark)), 800);
+    hold = window.setTimeout(() => {
+      found('spray');
+      egg.then((m) => m.spray(mark));
+    }, 800);
   });
   mark.addEventListener('pointermove', (e) => {
     if (Math.hypot(e.clientX - x0, e.clientY - y0) > 12) cancel();
@@ -134,6 +182,7 @@ document.addEventListener('visibilitychange', () => {
       if (!document.hidden || realTitle) return;
       realTitle = document.title;
       document.title = m.awayLine(lang);
+      found('away');
     });
   } else if (realTitle) {
     document.title = realTitle;
@@ -144,6 +193,25 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- Console greeting, once the page is idle ---------- */
 const whenIdle = window.requestIdleCallback || ((f: () => void) => setTimeout(f, 1500));
 whenIdle(() => import('./greeting').then((m) => m.greet(lang)));
+
+/* ---------- Night line: between midnight and five, Drift is awake too ---------- */
+const hour = new Date().getHours();
+const legal = document.querySelector('.sz-footer__legal');
+if (legal && hour < 5) {
+  const line = document.createElement('span');
+  line.className = 'sz-footer__night';
+  line.textContent = lang === 'de' ? 'Noch wach? Drift auch.' : 'Still awake? So is Drift.';
+  // Drift's green comes from the figure data, never typed here.
+  line.style.cssText = 'margin-inline-start:auto;align-self:center;font-style:italic';
+  legal.append(line);
+  import('./data')
+    .then((m) => m.loadFigures())
+    .then((figs) => {
+      const drift = figs.find((f) => f.id === 'drift');
+      if (drift) line.style.color = drift.accent;
+    });
+  found('night');
+}
 
 /* ---------- Dev hooks to test the eggs without waiting ---------- */
 if (import.meta.env.DEV) {
@@ -157,7 +225,9 @@ if (import.meta.env.DEV) {
       },
       spray: () => mark && import('./spray').then((m) => m.spray(mark)),
       away: () => import('./titles').then((m) => m.awayLine(lang)),
-      mirror: () => import('./mirror').then((m) => m.mirror()),
+      mirror: runMirror,
+      leet: runLeet,
+      crack: runCrack,
     },
   });
 }
@@ -166,6 +236,13 @@ if (import.meta.env.DEV) {
 window.addEventListener('sz-egg', (e) => {
   const what = (e as CustomEvent<string>).detail;
   if (what === 'drift') startSaver(true);
-  else if (what === 'spray' && mark) import('./spray').then((m) => m.spray(mark));
-  else if (what === 'mirror') import('./mirror').then((m) => m.mirror());
+  else if (what === 'spray' && mark) {
+    found('spray');
+    import('./spray').then((m) => m.spray(mark));
+  } else if (what === 'mirror') runMirror();
+  else if (what === 'leet') runLeet();
+  else if (what === 'crack') runCrack();
 });
+
+/* Eggs that live in their own page scripts (neon sign, heartbeat, QUESTLOG …) report here. */
+window.addEventListener('sz-found', (e) => found(String((e as CustomEvent<string>).detail)));

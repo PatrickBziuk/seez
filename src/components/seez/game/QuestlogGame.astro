@@ -150,6 +150,7 @@ const T = {
 
     const open = async () => {
       if (dlg.open) return;
+      window.dispatchEvent(new CustomEvent('sz-found', { detail: 'questlog' }));
       dlg.showModal();
       canvas.focus();
       if (game) {

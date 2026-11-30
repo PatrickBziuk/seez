@@ -348,6 +348,19 @@ a.sz-chip .sz-glyph {
 }
 
 @media print {
+  /* A printed page ends with one line: paper has no speakers. */
+  body::after {
+    content: 'Papier kann keine Musik. Die läuft auf seez.eu';
+    display: block;
+    margin-top: 2em;
+    padding-top: 0.75em;
+    border-top: 1px solid;
+    font-family: var(--font-mono);
+    font-size: 9pt;
+  }
+  html[lang^='en'] body::after {
+    content: 'Paper cannot play music. It runs at seez.eu';
+  }
   .reveal.is-pending,
   .reveal-stagger.is-pending > *,
   .sz-strip--fill.is-pending .sz-strip__seg {

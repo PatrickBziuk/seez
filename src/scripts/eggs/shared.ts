@@ -24,3 +24,11 @@ export function injectStyle(id: string, css: string): void {
   s.textContent = css;
   document.head.append(s);
 }
+
+/**
+ * Which eggs were found since this page loaded. Lives in memory only: nothing is stored,
+ * a reload starts at zero. Pages outside the loader report through the `sz-found` event.
+ */
+const FOUND = new Set<string>();
+export const found = (id: string): void => void FOUND.add(id);
+export const foundList = (): string[] => [...FOUND];

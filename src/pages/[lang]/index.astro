@@ -224,6 +224,7 @@ const metadata = {
     if (running || reduce.matches) return;
     window.getSelection()?.removeAllRanges();
     running = true;
+    window.dispatchEvent(new CustomEvent('sz-found', { detail: 'titel' }));
     const chars = [...title.querySelectorAll<HTMLElement>('.hero__ch')];
     chars.forEach((c) => c.classList.add('is-scrambling'));
     const start = performance.now();
@@ -258,8 +259,18 @@ const metadata = {
     /* the Splitterleiste starts filling while the last letters arrive */
     --boot-delay: 420ms;
   }
+  /* The longest word (GENERIERUNG) is about 5.1 em wide: the title never grows wider than
+     its column, and a word never breaks between two letters. */
+  .hero__text {
+    container-type: inline-size;
+  }
   .hero__title {
     margin-top: var(--sp-3);
+    font-size: min(var(--fs-display), 19cqi);
+  }
+  .hero__title :global(.hero__word) {
+    display: inline-block;
+    white-space: nowrap;
   }
 
   /* "Generierung läuft": a block cursor runs over the title, each letter resolves behind it */
