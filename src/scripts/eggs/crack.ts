@@ -176,15 +176,27 @@ export async function crack(): Promise<void> {
   cv.addEventListener('pointerdown', end);
   addEventListener('keydown', onKey, true);
 
+  // Whatever happens, the canvas is gone after a moment.
+  const guard = window.setTimeout(end, TOTAL + 1500);
+  cv.addEventListener('pointerdown', () => clearTimeout(guard));
   if (reducedMotion()) {
-    draw(GROW + HOLD * 0.4);
+    try {
+      draw(GROW + HOLD * 0.4);
+    } catch {
+      return end();
+    }
     timer = window.setTimeout(end, HOLD);
     return;
   }
   const t0 = performance.now();
   const frame = (now: number) => {
-    const ms = now - t0;
-    draw(Math.min(ms, TOTAL));
+    // The first frame's timestamp can lie a hair before t0: never draw with negative time.
+    const ms = Math.max(0, now - t0);
+    try {
+      draw(Math.min(ms, TOTAL));
+    } catch {
+      return end(); // a drawing error must never leave the canvas lying over the page
+    }
     if (ms < TOTAL) raf = requestAnimationFrame(frame);
     else end();
   };
