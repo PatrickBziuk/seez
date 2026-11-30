@@ -93,13 +93,13 @@ Bilder: 22 Dateien, 14655 KB, davon 6 ohne Verwendung.
 | /sounds/schmetterlingsmoment.mp3 | 5664 | Schmetterlingsmoment | nein |
 | /sounds/time-to-leave.mp3 | 4369 | Time to Leave | nein |
 
-## Weiterleitungen (100)
+## Weiterleitungen (101)
 
 Tabelle: `src/data/redirects.mjs`. Jede alte URL führt in einem Sprung zum Ziel (`pnpm check:redirects` nach dem Build).
 
-## Seiten-Routen (41)
+## Seiten-Routen (42)
 
-`/[...blog]/[...page].astro` · `/[...blog]/[category]/[...page].astro` · `/[...blog]/[tag]/[...page].astro` · `/[...blog]` · `/[lang]/about.astro` · `/[lang]/authors/[authorId].astro` · `/[lang]/blog` · `/[lang]/contact.astro` · `/[lang]` · `/[lang]/legal/impressum.astro` · `/[lang]/legal/privacy.astro` · `/[lang]/press.astro` · `/[lang]/rss.xml.ts` · `/[lang]/tags/[tag].astro` · `/[lang]/tags` · `/[lang]/texte/[slug].astro` · `/[lang]/texte` · `/[lang]/videothek/animationen.astro` · `/[lang]/videothek` · `/404.astro` · `/de/archiv` · `/de/fragmente/[slug].astro` · `/de/fragmente` · `/de/lizenz` · `/de/musik/[slug].astro` · `/de/musik` · `/de/werkstatt` · `/de/zeitstrahl` · `/en/archive` · `/en/fragments/[slug].astro` · `/en/fragments` · `/en/license` · `/en/music/[slug].astro` · `/en/music` · `/en/timeline` · `/en/workshop` · `/humans.txt.ts` · `/` · `/rss.xml.ts` · `/sitemap.xml.ts` · `/sz-eggs.json.ts`
+`/[...blog]/[...page].astro` · `/[...blog]/[category]/[...page].astro` · `/[...blog]/[tag]/[...page].astro` · `/[...blog]` · `/[lang]/about.astro` · `/[lang]/authors/[authorId].astro` · `/[lang]/blog` · `/[lang]/cheat.astro` · `/[lang]/contact.astro` · `/[lang]` · `/[lang]/legal/impressum.astro` · `/[lang]/legal/privacy.astro` · `/[lang]/press.astro` · `/[lang]/rss.xml.ts` · `/[lang]/tags/[tag].astro` · `/[lang]/tags` · `/[lang]/texte/[slug].astro` · `/[lang]/texte` · `/[lang]/videothek/animationen.astro` · `/[lang]/videothek` · `/404.astro` · `/de/archiv` · `/de/fragmente/[slug].astro` · `/de/fragmente` · `/de/lizenz` · `/de/musik/[slug].astro` · `/de/musik` · `/de/werkstatt` · `/de/zeitstrahl` · `/en/archive` · `/en/fragments/[slug].astro` · `/en/fragments` · `/en/license` · `/en/music/[slug].astro` · `/en/music` · `/en/timeline` · `/en/workshop` · `/humans.txt.ts` · `/` · `/rss.xml.ts` · `/sitemap.xml.ts` · `/sz-eggs.json.ts`
 
 ## Befunde
 

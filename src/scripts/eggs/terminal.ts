@@ -151,6 +151,7 @@ const X = de
       teapot: 'HTTP 418: Ich bin eine Teekanne.',
       noRain: 'Kein Regen heute: reduzierte Bewegung ist an.',
       xyzzy: 'Nichts passiert.',
+      cheat: 'Na gut. Aber sag es nicht weiter.',
       answer: '42. Die Frage dazu fehlt noch.',
       hello: 'Hallo. Ich bin Gl1tch. Kein Chatbot, nur ein Fehler mit Meinung.',
       eggsHead: (n: number) => `Gefunden, seit diese Seite geladen ist: ${n}`,
@@ -211,6 +212,7 @@ const X = de
       teapot: "HTTP 418: I'm a teapot.",
       noRain: 'No rain today: reduced motion is on.',
       xyzzy: 'Nothing happens.',
+      cheat: 'Fine. But keep it to yourself.',
       answer: '42. The question is still missing.',
       hello: 'Hello. I am Gl1tch. Not a chatbot, just an error with opinions.',
       eggsHead: (n: number) => `Found since this page loaded: ${n}`,
@@ -643,6 +645,13 @@ function run(line: string): void {
     case 'crack':
     case 'fracture':
       return egg('crack');
+    case 'cheat':
+    case 'cheats':
+    case 'cheatsheet':
+      print(X.cheat, 'g');
+      busy = true;
+      setTimeout(() => location.assign(`/${L}/cheat`), 700);
+      return;
     case 'xyzzy':
       return print(X.xyzzy);
     case '42':

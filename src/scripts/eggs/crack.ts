@@ -150,6 +150,11 @@ export async function crack(): Promise<void> {
       const [l1, l2] = (words.toUpperCase().match(/[^.]+\./g) ?? [words.toUpperCase()]).map((x) => x.trim());
       g.fillText(l1, W / 2, H / 2 - (l2 ? size * 0.52 : 0), W - 32);
       if (l2) g.fillText(l2, W / 2, H / 2 + size * 0.52, W - 32);
+      // A cheat sequence deserves a cheat sheet: the path, small, for those who read to the end.
+      g.globalAlpha = Math.max(0, Math.min(0.75, (hold - 0.3) * 4));
+      g.font = `500 15px ui-monospace,Menlo,Consolas,monospace`;
+      g.fillStyle = '#EDEBF5';
+      g.fillText(`${location.host}/cheat`, W / 2, H / 2 + size * (l2 ? 1.35 : 0.9), W - 32);
       g.globalAlpha = 1;
     }
   }

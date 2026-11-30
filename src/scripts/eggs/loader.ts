@@ -61,7 +61,8 @@ document.addEventListener('keydown', (e) => {
   if (cheatAt === CHEAT.length) {
     cheatAt = 0;
     typed = '';
-    runCrack();
+    // The Videothek answers the sequence itself (Gl1tch's terminal light).
+    if (!document.querySelector('[data-vt-live]')) runCrack();
     return;
   }
   const tick = k === '`' || k === '^' || (k === 'Dead' && /^(Backquote|IntlBackslash|Equal)$/.test(e.code));
@@ -195,9 +196,13 @@ const whenIdle = window.requestIdleCallback || ((f: () => void) => setTimeout(f,
 whenIdle(() => import('./greeting').then((m) => m.greet(lang)));
 
 /* ---------- Night line: between midnight and five, Drift is awake too ---------- */
-const hour = new Date().getHours();
 const legal = document.querySelector('.sz-footer__legal');
-if (legal && hour < 5) {
+/** `demo`: shown on request (cheat sheet) outside the night hours, gone again after a while. */
+function nightLine(demo = false): void {
+  if (!legal) return;
+  const old = legal.querySelector<HTMLElement>('.sz-footer__night');
+  if (old)
+    return demo ? old.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }) : undefined;
   const line = document.createElement('span');
   line.className = 'sz-footer__night';
   line.textContent = lang === 'de' ? 'Noch wach? Drift auch.' : 'Still awake? So is Drift.';
@@ -211,7 +216,12 @@ if (legal && hour < 5) {
       if (drift) line.style.color = drift.accent;
     });
   found('night');
+  if (demo) {
+    line.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    setTimeout(() => line.remove(), 12_000);
+  }
 }
+if (new Date().getHours() < 5) nightLine();
 
 /* ---------- Dev hooks to test the eggs without waiting ---------- */
 if (import.meta.env.DEV) {
@@ -242,6 +252,8 @@ window.addEventListener('sz-egg', (e) => {
   } else if (what === 'mirror') runMirror();
   else if (what === 'leet') runLeet();
   else if (what === 'crack') runCrack();
+  else if (what === 'terminal') openTerminal();
+  else if (what === 'night') nightLine(true);
 });
 
 /* Eggs that live in their own page scripts (neon sign, heartbeat, QUESTLOG …) report here. */
