@@ -104,6 +104,12 @@ for (const l of ['de', 'en']) {
   r[`/${l}/inventory`] = `/${l}/contact`;
 }
 
+// Author pages removed (01.12.2026): template profiles, replaced by the about page
+for (const l of ['de', 'en']) {
+  r[`/${l}/authors/seez`] = `/${l}/about`;
+  r[`/${l}/authors/echo`] = `/${l}/about`;
+}
+
 // The secret cheat sheet: /cheat is the address people guess
 r['/cheat'] = '/de/cheat';
 
