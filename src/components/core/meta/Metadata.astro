@@ -21,6 +21,8 @@ import { getCanonicalUrl, getHreflangData } from '~/utils/canonical-urls';
 const siteInfo = getSiteInfo();
 const metadataConfig = getMetadataConfig();
 const i18nConfig = getI18nConfig();
+const pathLang = Astro.url.pathname.split('/')[1];
+const pageLocale = pathLang === 'de' ? 'de_DE' : pathLang === 'en' ? 'en_GB' : i18nConfig.defaultLanguage || 'en';
 const navigationConfig = getNavigationConfig();
 
 export interface Props extends MetaData {
@@ -75,7 +77,8 @@ const seoProps: AstroSeoProps = merge(
       url: finalCanonical,
       site_name: siteInfo.name,
       images: [],
-      locale: i18nConfig.defaultLanguage || 'en',
+      // the language of this page (first path segment), not the site default
+      locale: pageLocale,
       type: 'website',
     },
     twitter: {

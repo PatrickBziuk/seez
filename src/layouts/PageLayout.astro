@@ -6,6 +6,7 @@
 import Layout from '~/layouts/Layout.astro';
 import SiteHeader from '~/components/seez/SiteHeader.astro';
 import SiteFooter from '~/components/seez/SiteFooter.astro';
+import SeezEggs from '~/components/seez/eggs/SeezEggs.astro';
 import type { MetaData } from '~/types';
 import { langOf } from '~/utils/routes';
 
@@ -30,4 +31,5 @@ const lang = langOf(Astro.url.pathname);
   <slot name="footer">
     <SiteFooter lang={lang} />
   </slot>
+  <SeezEggs />
 </Layout>

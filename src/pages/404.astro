@@ -39,9 +39,37 @@ const metadata = { title: 'Seite nicht gefunden · Page not found', robots: { in
         Verlaufen? Eine Runde QUESTLOG · Lost? Play a round
       </button>
     </p>
+    {
+      /* Gl1tch repeats the path that was asked for, like a shell would. Filled by the script
+        below (textContent only); without JS the block stays hidden. */
+    }
+    <pre
+      class="nf__echo"
+      data-nf-echo
+      hidden><span class="nf__prompt">gl1tch@seez:~$</span> cat <span data-nf-path />
+<span class="nf__err">cat: <span data-nf-path />: Datei oder Verzeichnis nicht gefunden</span>
+<span class="nf__err" lang="en">cat: <span data-nf-path />: No such file or directory</span>
+<span class="nf__prompt">gl1tch@seez:~$</span> <span class="nf__caret" aria-hidden="true">█</span></pre>
     <p class="nf__glitch" aria-hidden="true"><FigureGlyph id="gl1tch" size={28} /></p>
   </section>
 </Layout>
+
+<script>
+  const echo = document.querySelector<HTMLElement>('[data-nf-echo]');
+  if (echo) {
+    let path = location.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      /* keep the raw path */
+    }
+    if (path.length > 80) path = path.slice(0, 77) + '…';
+    echo.querySelectorAll('[data-nf-path]').forEach((el) => (el.textContent = path));
+    echo.hidden = false;
+    // after the egg loader is up (it keeps the list of found eggs)
+    setTimeout(() => window.dispatchEvent(new CustomEvent('sz-found', { detail: 'echo' })), 400);
+  }
+</script>
 
 <style>
   .nf {
@@ -88,8 +116,38 @@ const metadata = { title: 'Seite nicht gefunden · Page not found', robots: { in
   .nf__lost .sz-btn {
     font-style: normal;
   }
+  .nf__echo {
+    max-width: 760px;
+    margin-top: var(--sp-6);
+    padding: var(--sp-4);
+    border: 1px solid var(--line);
+    border-left: 4px solid #3fd8f0;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .nf__prompt {
+    color: #3fd8f0;
+  }
+  .nf__err {
+    color: var(--text);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .nf__caret {
+      animation: nf-caret 1.1s steps(1) infinite;
+    }
+  }
+  @keyframes nf-caret {
+    50% {
+      opacity: 0;
+    }
+  }
   .nf__glitch {
-    margin-top: var(--sp-7);
+    margin-top: var(--sp-5);
     color: #3fd8f0;
   }
 </style>

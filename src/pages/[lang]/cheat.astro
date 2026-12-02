@@ -1,0 +1,807 @@
+---
+/**
+ * /de/cheat, /en/cheat (and /cheat as a redirect): the secret cheat sheet. Every easter egg
+ * and small toy of the site with its trigger, what it does, and a way to play it right here
+ * (button) or a link to the page where it lives. Not in the navigation, not in the sitemap,
+ * not in the search index, noindex. Found through the old cheat sequence (the break shows
+ * the path), the terminal command `cheat`, or by guessing the address.
+ *
+ * Playable entries talk to the egg loader through the `sz-egg` event (src/scripts/eggs/loader.ts);
+ * nothing is stored, and each egg still loads its script only when it runs.
+ * Keep this list in step with the eggs: loader.ts, terminal.ts, SiteFooter, QuestlogGame,
+ * [lang]/index, videothek/index, MusicIndex, LyricsBlock, 404.
+ */
+import Layout from '~/layouts/PageLayout.astro';
+import PageHead from '~/components/seez/PageHead.astro';
+import FigureChip from '~/components/seez/FigureChip.astro';
+import FigureStrip from '~/components/seez/FigureStrip.astro';
+import { FIGURES } from '~/data/figures';
+import { EP_TRACKS } from '~/data/songs';
+import { SUPPORTED_LANGUAGES } from '~/utils/i18n';
+import { sectionUrl, type Lang } from '~/utils/routes';
+
+export const getStaticPaths = () => SUPPORTED_LANGUAGES.map((lang) => ({ params: { lang } }));
+
+const { lang } = Astro.params as { lang: Lang };
+const de = lang === 'de';
+const t = (d: string, e: string) => (de ? d : e);
+
+const music = sectionUrl(lang, 'music');
+const fragments = sectionUrl(lang, 'fragments');
+const videothek = sectionUrl(lang, 'videothek');
+const questlog = EP_TRACKS.find((x) => x.slug === 'questlog');
+
+interface Egg {
+  id: string;
+  name: string;
+  /** figure id, when the egg belongs to one of the six */
+  figure?: string;
+  /** how to trigger it: plain text, keys in [brackets] become <kbd> */
+  trigger: string;
+  what: string;
+  /** play it here: detail of the sz-egg event, or a special action of the page script */
+  play?: string;
+  playLabel?: string;
+  /** or: go where it lives */
+  href?: string;
+  hrefLabel?: string;
+  note?: string;
+}
+
+const everywhere: Egg[] = [
+  {
+    id: 'terminal',
+    name: t('SZ OS Terminal', 'SZ OS terminal'),
+    figure: 'gl1tch',
+    trigger: t('[`] oder [^] drücken, oder „sudo“ tippen', 'Press [`] or [^], or type “sudo”'),
+    what: t(
+      'Gl1tchs Terminal öffnet sich über der Seite. Die Befehle stehen unten in der Tabelle.',
+      'Gl1tch’s terminal opens above the page. The commands are in the table below.'
+    ),
+    play: 'terminal',
+    playLabel: t('Terminal öffnen', 'Open terminal'),
+  },
+  {
+    id: 'panic',
+    name: t('Schein-Panik', 'Fake panic'),
+    figure: 'gl1tch',
+    trigger: t('Im Terminal: „sudo rm -rf seez“', 'In the terminal: “sudo rm -rf seez”'),
+    what: t(
+      'Sechs Fragmente werden scheinbar gelöscht, alles wackelt, dann kommen sie zurück. Seez lässt sich nicht löschen.',
+      'Six fragments seem to get deleted, everything shakes, then they come back. Seez can’t be deleted.'
+    ),
+    play: 'terminal',
+    playLabel: t('Terminal öffnen', 'Open terminal'),
+  },
+  {
+    id: 'crack',
+    name: t('Ein Bruch', 'One fracture'),
+    trigger: t(
+      '[↑] [↑] [↓] [↓] [←] [→] [←] [→] [B] [A], oder „bruch“ im Terminal',
+      '[↑] [↑] [↓] [↓] [←] [→] [←] [→] [B] [A], or “crack” in the terminal'
+    ),
+    what: t(
+      'Der Bildschirm bricht in sechs Splitter in den Figurenfarben. In der Mitte stehen die ersten zwei Sätze der EP. Klick oder Esc beendet es.',
+      'The screen breaks into six shards in the figure colours. The first two sentences of the EP stand in the middle. Click or Esc ends it.'
+    ),
+    play: 'crack',
+  },
+  {
+    id: 'leet',
+    name: t('Gl1tch übersetzt', 'Gl1tch translates'),
+    figure: 'gl1tch',
+    trigger: t('„1337“ oder „leet“ tippen', 'Type “1337” or “leet”'),
+    what: t(
+      'Alle sichtbaren Texte werden für ein paar Sekunden zu Leetspeak, dann steht alles wieder da wie vorher.',
+      'All visible text turns into leetspeak for a few seconds, then everything is back as it was.'
+    ),
+    play: 'leet',
+  },
+  {
+    id: 'mirror',
+    name: t('Splinters Spiegel', 'Splinter’s mirror'),
+    figure: 'splinter',
+    trigger: t('„spiegel“ tippen', 'Type “mirror”'),
+    what: t('Die Seite spiegelt sich kurz.', 'The page mirrors itself for a moment.'),
+    play: 'mirror',
+  },
+  {
+    id: 'seez',
+    name: t('6/6 Splitter', '6/6 splinters'),
+    trigger: t(
+      '„seez“ tippen, oder sechsmal auf das Wort „seez“ im Footer klicken',
+      'Type “seez”, or click the word “seez” in the footer six times'
+    ),
+    what: t(
+      'Jede Splitterleiste der Seite bricht auseinander und schnappt zurück.',
+      'Every splinter strip on the page breaks apart and snaps back.'
+    ),
+    play: 'seez',
+  },
+  {
+    id: 'questlog',
+    name: 'QUESTLOG',
+    figure: 'lume',
+    trigger: t(
+      'Den Stern ✦ im Footer anklicken, „questlog“ tippen, oder „play questlog“ im Terminal',
+      'Click the star ✦ in the footer, type “questlog”, or “play questlog” in the terminal'
+    ),
+    what: t(
+      'Ein kleines Rollenspiel aus Lumes Medium, mit Zeilen aus dem Song.',
+      'A small role-playing game from Lume’s medium, with lines from the song.'
+    ),
+    play: 'questlog',
+    playLabel: t('Spielen', 'Play'),
+  },
+  {
+    id: 'drift',
+    name: t('Drifts Schoner', 'Drift’s screensaver'),
+    figure: 'drift',
+    trigger: t(
+      '90 Sekunden nichts tun (nur am Rechner), oder „drift“ im Terminal',
+      'Do nothing for 90 seconds (desktop only), or “drift” in the terminal'
+    ),
+    what: t(
+      'Die Schablone treibt über den Bildschirm und wechselt an jedem Rand die Figurenfarbe. Trifft sie eine Ecke, gibt es Funken.',
+      'The stencil drifts across the screen and takes the next figure colour at every edge. Hitting a corner makes sparks.'
+    ),
+    play: 'drift',
+    note: t('Mit reduzierter Bewegung bleibt Drift still.', 'With reduced motion Drift stays still.'),
+  },
+  {
+    id: 'spray',
+    name: t('Unknown sprüht', 'Unknown sprays'),
+    figure: 'unknown',
+    trigger: t(
+      'Die Schablone im Footer 0,8 Sekunden gedrückt halten, oder „spray“ im Terminal',
+      'Hold the stencil in the footer for 0.8 seconds, or “spray” in the terminal'
+    ),
+    what: t(
+      'Unknown sprüht die Schablone in der nächsten Figurenfarbe an, daneben erscheint „SEEZ war hier“.',
+      'Unknown sprays the stencil in the next figure colour, “SEEZ was here” appears next to it.'
+    ),
+    play: 'spray',
+  },
+  {
+    id: 'away',
+    name: t('Stimme im Tab', 'Voice in the tab'),
+    trigger: t('Den Tab wechseln oder das Fenster verstecken', 'Switch the tab or hide the window'),
+    what: t(
+      'Solange die Seite versteckt ist, spricht eine der sechs Figuren im Titel des Tabs. Jedes Mal die nächste.',
+      'While the page is hidden, one of the six figures speaks in the tab title. The next one each time.'
+    ),
+    play: 'away',
+    playLabel: t('Nächste Zeile zeigen', 'Show next line'),
+  },
+  {
+    id: 'console',
+    name: t('Gruß in der Konsole', 'Greeting in the console'),
+    trigger: t('Die Entwicklerwerkzeuge öffnen ([F12])', 'Open the developer tools ([F12])'),
+    what: t(
+      'SEEZ in Blockbuchstaben, jeder Buchstabe in einer Figurenfarbe, dazu ein Hinweis auf das Terminal.',
+      'SEEZ in block letters, each letter in a figure colour, plus a hint at the terminal.'
+    ),
+    play: 'greet',
+    playLabel: t('Noch einmal ausgeben', 'Print again'),
+  },
+  {
+    id: 'night',
+    name: t('Nachtzeile', 'Night line'),
+    figure: 'drift',
+    trigger: t('Die Seite zwischen 0 und 5 Uhr öffnen', 'Open the site between midnight and 5 a.m.'),
+    what: t('Im Footer steht dann eine Zeile von Drift.', 'A line from Drift then stands in the footer.'),
+    play: 'night',
+    playLabel: t('Jetzt zeigen', 'Show now'),
+  },
+  {
+    id: 'select',
+    name: t('Markieren in Figurenfarbe', 'Selecting in figure colour'),
+    trigger: t(
+      'Text markieren, wo eine Figur den Ton angibt (Figurenseiten, Karten, Chips)',
+      'Select text where a figure sets the tone (figure pages, cards, chips)'
+    ),
+    what: t('Die Markierung nimmt die Farbe der Figur an.', 'The selection takes the figure’s colour.'),
+  },
+  {
+    id: 'print',
+    name: t('Schlusszeile auf Papier', 'Closing line on paper'),
+    trigger: t('Eine Seite drucken', 'Print a page'),
+    what: t(
+      'Unter jedem Ausdruck steht: „Papier kann keine Musik. Die läuft auf seez.eu“',
+      'Every printout ends with: “Paper cannot play music. It runs at seez.eu”'
+    ),
+    play: 'print',
+    playLabel: t('Druckvorschau', 'Print preview'),
+  },
+  {
+    id: 'humans',
+    name: 'humans.txt',
+    trigger: t('/humans.txt aufrufen', 'Open /humans.txt'),
+    what: t(
+      'Team, die sechs Splitter, die EP und ein Hinweis auf das Terminal, als Textdatei.',
+      'Team, the six splinters, the EP and a hint at the terminal, as a text file.'
+    ),
+    href: '/humans.txt',
+    hrefLabel: t('Öffnen', 'Open'),
+  },
+];
+
+const places: Egg[] = [
+  {
+    id: 'titel',
+    name: t('Titel neu generieren', 'Generate the title again'),
+    trigger: t('Startseite: Doppelklick auf den EP-Titel', 'Home: double-click the EP title'),
+    what: t(
+      'Die Buchstaben würfeln sich durch Zeichen und rasten wieder ein.',
+      'The letters shuffle through glyphs and lock in again.'
+    ),
+    href: `/${lang}`,
+    hrefLabel: t('Zur Startseite', 'To the home page'),
+  },
+  {
+    id: 'neon',
+    name: t('Röhren der Videothek', 'Tubes of the Videothek'),
+    trigger: t('Videothek: einen Buchstaben des Schilds anklicken', 'Videothek: click a letter of the sign'),
+    what: t(
+      'Die Röhre geht flackernd aus und zündet nach fünf Sekunden wieder.',
+      'The tube flickers out and starts again after five seconds.'
+    ),
+    href: videothek,
+    hrefLabel: t('Zur Videothek', 'To the Videothek'),
+  },
+  {
+    id: 'intro',
+    name: t('Sender-Intro', 'Station intro'),
+    trigger: t(
+      'Videothek: alle neun Röhren ausschalten, bevor die erste wieder angeht',
+      'Videothek: switch off all nine tubes before the first one comes back'
+    ),
+    what: t(
+      'Der Schirm wird dunkel, Lichtstreifen in den sechs Figurenfarben, dann eine Zeile. Klick oder Esc überspringt.',
+      'The screen goes dark, light ribbons in the six figure colours, then one line. Click or Esc skips.'
+    ),
+    href: videothek,
+    hrefLabel: t('Zur Videothek', 'To the Videothek'),
+  },
+  {
+    id: 'vtlight',
+    name: t('Terminal-Licht', 'Terminal light'),
+    figure: 'gl1tch',
+    trigger: t(
+      'Videothek: [↑] [↑] [↓] [↓] [←] [→] [←] [→] [B] [A]',
+      'Videothek: [↑] [↑] [↓] [↓] [←] [→] [←] [→] [B] [A]'
+    ),
+    what: t(
+      'In der Videothek schaltet die Tastenfolge statt des Bruchs Gl1tchs Terminal-Licht ein. Noch einmal schaltet es aus.',
+      'In the Videothek the sequence switches on Gl1tch’s terminal light instead of the fracture. Once more switches it off.'
+    ),
+    href: videothek,
+    hrefLabel: t('Zur Videothek', 'To the Videothek'),
+  },
+  {
+    id: 'sticker',
+    name: t('Aufkleber am Regal', 'Stickers on the shelf'),
+    trigger: t('Videothek: mit der Maus über ein Regal fahren', 'Videothek: move the mouse over a shelf'),
+    what: t(
+      'Jedes Regal trägt einen kleinen Aufkleber im Medium seiner Figur. Er wackelt einmal, die Hüllen lassen sich aus dem Regal ziehen.',
+      'Every shelf carries a small sticker in its figure’s medium. It wiggles once, and the sleeves can be pulled off the shelf.'
+    ),
+    href: `${videothek}#regal-splinter`,
+    hrefLabel: t('Zu den Regalen', 'To the shelves'),
+  },
+  {
+    id: 'herz',
+    name: t('Herzschlag', 'Heartbeat'),
+    trigger: t(
+      'Musik: QUESTLOG, KIFFEN KIPPEN ALK oder FUCK SUNO abspielen (ab Tablet-Breite)',
+      'Music: play QUESTLOG, KIFFEN KIPPEN ALK or FUCK SUNO (tablet width and up)'
+    ),
+    what: t(
+      'Die Herz-Skizze hinter der EP schlägt im Tempo des Songs. Nur bei Songs, deren Tempo notiert ist.',
+      'The heart drawing behind the EP beats in the tempo of the song. Only for songs with a noted tempo.'
+    ),
+    href: music,
+    hrefLabel: t('Zur Musik', 'To the music'),
+  },
+  {
+    id: 'media',
+    name: t('Tasten am Kopfhörer', 'Keys on the headphones'),
+    trigger: t('Musik: einen Song abspielen', 'Music: play a song'),
+    what: t(
+      'Sperrbildschirm, Kopfhörer und Medientasten zeigen Titel und EP und können weiter und zurück springen.',
+      'Lock screen, headphones and media keys show title and EP and can skip forward and back.'
+    ),
+    href: music,
+    hrefLabel: t('Zur Musik', 'To the music'),
+  },
+  {
+    id: 'save',
+    name: t('Speicherpunkt', 'Save point'),
+    figure: 'lume',
+    trigger: t('Songseite: eine Textzeile anklicken', 'Song page: click a line of the lyrics'),
+    what: t(
+      'Die Zeile wird markiert und der Link genau auf diese Zeile kopiert. Wer ihn öffnet, landet dort.',
+      'The line is marked and the link to exactly this line is copied. Whoever opens it lands there.'
+    ),
+    href: questlog ? `${sectionUrl(lang, 'music', questlog.slug)}#z5` : music,
+    hrefLabel: t('Beispiel öffnen', 'Open example'),
+  },
+  {
+    id: 'echo',
+    name: t('404-Echo', '404 echo'),
+    figure: 'gl1tch',
+    trigger: t('Eine Adresse aufrufen, die es nicht gibt', 'Open an address that does not exist'),
+    what: t(
+      'Gl1tch wiederholt den Pfad wie eine Shell. Dahinter liegt der Fischdrache aus dem Skizzenbuch, daneben wartet eine Runde QUESTLOG.',
+      'Gl1tch repeats the path like a shell. Behind it lies the fish-dragon from the sketchbook, next to it a round of QUESTLOG is waiting.'
+    ),
+    href: `/${lang}/sz-007`,
+    hrefLabel: t('Ins Leere gehen', 'Walk into the void'),
+  },
+  {
+    id: 'cards',
+    name: t('Karten in Bewegung', 'Cards in motion'),
+    trigger: t(
+      'Fragmente und Startseite: mit der Maus über eine Figurenkarte fahren',
+      'Fragments and home: move the mouse over a figure card'
+    ),
+    what: t(
+      'Jede Figur hat eine eigene kleine Bewegung, und im Bild läuft ein Ausschnitt aus ihrem Musikvideo.',
+      'Every figure has its own small movement, and a clip from its music video plays in the picture.'
+    ),
+    href: fragments,
+    hrefLabel: t('Zu den Fragmenten', 'To the fragments'),
+  },
+  {
+    id: 'logo',
+    name: t('Drei Logos', 'Three logos'),
+    trigger: t('Eine Seite neu laden', 'Reload a page'),
+    what: t(
+      'In der Kopfzeile steht bei jedem Seitenaufruf eins von drei Logos. Unter der Maus läuft eine Welle durch die Splitterleiste.',
+      'The header shows one of three logos per page view. Under the mouse a wave runs through the splinter strip.'
+    ),
+    play: 'reload',
+    playLabel: t('Neu laden', 'Reload'),
+  },
+];
+
+/** Terminal commands: [command, what it does, hidden in `help`] */
+const commands: [string, string, boolean][] = [
+  ['help', t('die Liste der offiziellen Befehle', 'the list of official commands'), false],
+  ['whoami', t('ein Benutzer, sechs Prozesse', 'one user, six processes'), false],
+  [
+    'ls · ls -a',
+    t('Bereiche der Seite, mit -a auch das Versteckte', 'sections of the site, with -a the hidden one too'),
+    false,
+  ],
+  ['cd <bereich>', t('hingehen, auch zu einer Figur: cd lume', 'go there, also to a figure: cd lume'), false],
+  ['cat <figur>', t('eine Zeile von einem Fragment', 'one line from a fragment'), false],
+  ['play questlog', t('das Spiel mit Lume', 'the game with Lume'), false],
+  [t('stempel', 'punch'), t('bei Shift einstempeln', 'clock in with Shift'), false],
+  ['spray · drift', t('Unknown und Drift loslassen', 'let Unknown and Drift loose'), false],
+  ['neofetch', t('was hier läuft, mit SEEZ in Figurenfarben', 'what runs here, with SEEZ in figure colours'), false],
+  ['git log', t('die EP als Verlauf', 'the EP as a history'), false],
+  ['eggs', t('was du seit dem Laden gefunden hast', 'what you have found since the page loaded'), false],
+  ['git status · push · blame · pull · commit', t('Antworten in Gl1tchs Ton', 'answers in Gl1tch’s tone'), true],
+  ['uptime', t('Tage seit der EP', 'days since the EP'), true],
+  ['ps · top', t('die sechs Figuren als Prozesse', 'the six figures as processes'), true],
+  ['fortune', t('ein Zitat einer Figur', 'a quote from one figure'), true],
+  ['man seez', t('die Handbuchseite', 'the manual page'), true],
+  ['date · pwd · history · ping · echo', t('wie zu Hause', 'like at home'), true],
+  ['vim · nano · emacs', t('öffnet einen Editor. Raus mit :q', 'opens an editor. Out with :q'), true],
+  ['make <ziel>', t('probier „make love“ und „make coffee“', 'try “make love” and “make coffee”'), true],
+  ['matrix', t('ein paar Sekunden Regen in sechs Farben', 'a few seconds of rain in six colours'), true],
+  [
+    t('bruch · leet · spiegel', 'crack · leet · mirror'),
+    t('lösen die Verstecke von oben aus', 'trigger the eggs from above'),
+    true,
+  ],
+  ['sudo <irgendwas>', t('wird gemeldet. An niemanden.', 'will be reported. To nobody.'), true],
+  ['42 · xyzzy · hallo', t('Antworten für Kenner', 'answers for those who know'), true],
+  ['cheat', t('führt hierher', 'leads here'), true],
+  ['clear · exit', t('aufräumen, rausgehen', 'tidy up, leave'), false],
+];
+
+const total = everywhere.length + places.length;
+/** "[X]" becomes <kbd>X</kbd>; everything else is escaped text. */
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const keys = (s: string) => esc(s).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>');
+
+const metadata = {
+  title: 'Cheat Sheet',
+  description: t('Alle Verstecke der Seite auf einem Blatt.', 'Every hidden thing on the site on one sheet.'),
+  robots: { index: false, follow: false },
+};
+---
+
+<Layout metadata={metadata}>
+  <div data-pagefind-ignore="all">
+    <PageHead
+      title="Cheat Sheet"
+      label={t(`Geheim · ${total} Verstecke · nichts wird gespeichert`, `Secret · ${total} eggs · nothing is stored`)}
+      lead={t(
+        'Du hast die Seite hinter der Seite gefunden. Hier steht jedes Versteck mit Auslöser, und die meisten kannst du gleich hier starten.',
+        'You found the page behind the page. Every egg is listed here with its trigger, and most of them can be started right here.'
+      )}
+    >
+      <FigureStrip height={6} class="ch__strip" />
+    </PageHead>
+
+    <section class="sz-container sz-section ch" aria-labelledby="ch-all">
+      <h2 class="sz-h2" id="ch-all">{t('Überall', 'Everywhere')}</h2>
+      <p class="sz-muted ch__intro">
+        {
+          t(
+            'Diese Verstecke gibt es auf jeder Seite. Tippen heißt: einfach lostippen, ohne in ein Feld zu klicken.',
+            'These eggs are on every page. Typing means: just type, without clicking into a field.'
+          )
+        }
+      </p>
+      <ol class="ch__list">
+        {
+          everywhere.map((e, i) => (
+            <li
+              class="ch__egg"
+              id={`egg-${e.id}`}
+              style={e.figure ? `--fig:${FIGURES.find((f) => f.id === e.figure)?.accent.dark}` : undefined}
+            >
+              <p class="ch__no" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </p>
+              <div class="ch__body">
+                <h3 class="sz-h3 ch__name">{e.name}</h3>
+                {e.figure && <FigureChip figure={e.figure} lang={lang} compact />}
+                <dl class="ch__facts">
+                  <dt>{t('Auslöser', 'Trigger')}</dt>
+                  <dd set:html={keys(e.trigger)} />
+                  <dt>{t('Was passiert', 'What happens')}</dt>
+                  <dd>{e.what}</dd>
+                </dl>
+                {e.id === 'select' && (
+                  <p class="ch__swatches">
+                    {FIGURES.map((f) => (
+                      <span style={`--fig:${f.accent.dark}`}>
+                        {t(`Markier mich: ${f.name}`, `Select me: ${f.name}`)}
+                      </span>
+                    ))}
+                  </p>
+                )}
+                {e.id === 'away' && (
+                  <p class="ch__tab" aria-live="polite">
+                    <span class="ch__tab-dot" aria-hidden="true" />
+                    <span data-ch-tab>
+                      {t('Hier erscheint die Zeile aus dem Tab.', 'The line from the tab appears here.')}
+                    </span>
+                  </p>
+                )}
+                {e.note && <p class="sz-muted ch__note">{e.note}</p>}
+                <p class="ch__go">
+                  {e.play === 'questlog' ? (
+                    <button type="button" class="sz-btn sz-btn--primary" data-sz-questlog>
+                      ▶ {e.playLabel}
+                    </button>
+                  ) : e.play ? (
+                    <button type="button" class="sz-btn sz-btn--primary" data-ch-play={e.play}>
+                      ▶ {e.playLabel || t('Auslösen', 'Trigger')}
+                    </button>
+                  ) : e.href ? (
+                    <a class="sz-btn" href={e.href}>
+                      {e.hrefLabel} →
+                    </a>
+                  ) : null}
+                  <span class="ch__said sz-muted" role="status" data-ch-said />
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="sz-container sz-section ch" aria-labelledby="ch-places">
+      <h2 class="sz-h2" id="ch-places">{t('An bestimmten Orten', 'In certain places')}</h2>
+      <p class="sz-muted ch__intro">
+        {
+          t(
+            'Diese gehören zu einer Seite. Der Knopf bringt dich hin.',
+            'These belong to one page. The button takes you there.'
+          )
+        }
+      </p>
+      <ol class="ch__list" start={everywhere.length + 1}>
+        {
+          places.map((e, i) => (
+            <li
+              class="ch__egg"
+              id={`egg-${e.id}`}
+              style={e.figure ? `--fig:${FIGURES.find((f) => f.id === e.figure)?.accent.dark}` : undefined}
+            >
+              <p class="ch__no" aria-hidden="true">
+                {String(everywhere.length + i + 1).padStart(2, '0')}
+              </p>
+              <div class="ch__body">
+                <h3 class="sz-h3 ch__name">{e.name}</h3>
+                {e.figure && <FigureChip figure={e.figure} lang={lang} compact />}
+                <dl class="ch__facts">
+                  <dt>{t('Auslöser', 'Trigger')}</dt>
+                  <dd set:html={keys(e.trigger)} />
+                  <dt>{t('Was passiert', 'What happens')}</dt>
+                  <dd>{e.what}</dd>
+                </dl>
+                <p class="ch__go">
+                  {e.play ? (
+                    <button type="button" class="sz-btn sz-btn--primary" data-ch-play={e.play}>
+                      ▶ {e.playLabel}
+                    </button>
+                  ) : (
+                    <a class="sz-btn" href={e.href}>
+                      {e.hrefLabel} →
+                    </a>
+                  )}
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="sz-container sz-section ch" aria-labelledby="ch-term">
+      <h2 class="sz-h2" id="ch-term">{t('Alle Befehle im Terminal', 'Every terminal command')}</h2>
+      <p class="sz-muted ch__intro">
+        {
+          t(
+            'Mit ◦ markierte Befehle stehen nicht in „help“. Tab ergänzt, Pfeil hoch holt den letzten Befehl zurück.',
+            'Commands marked with ◦ are not in “help”. Tab completes, arrow up brings back the last command.'
+          )
+        }
+      </p>
+      <div class="ch__tablewrap">
+        <table class="ch__table">
+          <thead>
+            <tr>
+              <th scope="col">{t('Befehl', 'Command')}</th>
+              <th scope="col">{t('Was er tut', 'What it does')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              commands.map(([c, d, hidden]) => (
+                <tr>
+                  <th scope="row">
+                    <code>{c}</code>
+                    {hidden && (
+                      <span class="ch__hidden" title={t('nicht in help', 'not in help')}>
+                        <span aria-hidden="true"> ◦</span>
+                        <span class="sr-only">{t(' (nicht in help)', ' (not in help)')}</span>
+                      </span>
+                    )}
+                  </th>
+                  <td>{d}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="ch__go">
+        <button type="button" class="sz-btn sz-btn--primary" data-ch-play="terminal"
+          >▶ {t('Terminal öffnen', 'Open terminal')}</button
+        >
+      </p>
+      <p class="sz-muted ch__foot">
+        {
+          t(
+            'Gespeichert wird nichts: keine Cookies, kein Fortschritt, keine Liste. Nach dem Neuladen ist alles wieder versteckt.',
+            'Nothing is stored: no cookies, no progress, no list. After a reload everything is hidden again.'
+          )
+        }
+      </p>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { awayLine } from '~/scripts/eggs/titles';
+  import { pageLang, reducedMotion } from '~/scripts/eggs/shared';
+
+  // The buttons hand over to the egg loader (sz-egg). A few entries have no event of their
+  // own (tab title, console, print, reload) and are played here.
+  const lang = pageLang();
+  const de = lang === 'de';
+  const fire = (what: string) => window.dispatchEvent(new CustomEvent('sz-egg', { detail: what }));
+  let titleTimer = 0;
+  let realTitle = '';
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('[data-ch-play]') : null;
+    if (!btn) return;
+    const what = btn.dataset.chPlay!;
+    const said = btn.parentElement?.querySelector<HTMLElement>('[data-ch-said]');
+    const say = (text: string) => said && (said.textContent = text);
+    if (what === 'away') {
+      const line = awayLine(lang);
+      const tab = document.querySelector('[data-ch-tab]');
+      if (tab) tab.textContent = line;
+      realTitle ||= document.title;
+      document.title = line;
+      clearTimeout(titleTimer);
+      titleTimer = window.setTimeout(() => {
+        document.title = realTitle;
+        realTitle = '';
+      }, 4000);
+      say(de ? 'Schau auf den Tab.' : 'Look at the tab.');
+    } else if (what === 'greet') {
+      import('~/scripts/eggs/greeting').then((m) => m.greet(lang));
+      say(de ? 'Steht jetzt in der Konsole.' : 'It is in the console now.');
+    } else if (what === 'print') {
+      window.print();
+    } else if (what === 'reload') {
+      location.reload();
+    } else if (what === 'drift' && reducedMotion()) {
+      say(de ? 'Drift bleibt still: reduzierte Bewegung ist an.' : 'Drift stays still: reduced motion is on.');
+    } else {
+      // let the click finish first, so the egg does not take it as "dismiss"
+      setTimeout(() => fire(what), 60);
+    }
+  });
+</script>
+
+<style>
+  .ch__intro {
+    max-width: var(--measure);
+    margin-top: var(--sp-2);
+  }
+  .ch__list {
+    list-style: none;
+    display: grid;
+    gap: var(--sp-4);
+    margin-top: var(--sp-6);
+    padding: 0;
+  }
+  .ch__egg {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--sp-4);
+    padding: var(--sp-5) var(--sp-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--fig, var(--line-strong));
+    scroll-margin-top: 96px;
+  }
+  .ch__egg:target {
+    border-color: var(--fig, var(--text));
+  }
+  .ch__no {
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+    padding-top: 0.35em;
+  }
+  .ch__body {
+    display: grid;
+    gap: var(--sp-3);
+    justify-items: start;
+    min-width: 0;
+  }
+  .ch__facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px var(--sp-4);
+    max-width: var(--measure);
+  }
+  .ch__facts dt {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: var(--sp-2);
+  }
+  .ch__facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .ch :global(kbd) {
+    display: inline-block;
+    min-width: 1.7em;
+    padding: 1px 6px;
+    border: 1px solid var(--line-strong);
+    border-bottom-width: 3px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .ch__go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-top: var(--sp-2);
+  }
+  .ch__said:empty {
+    display: none;
+  }
+  .ch__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-4);
+    font-family: var(--font-mono);
+    font-size: var(--fs-sm);
+  }
+  .ch__swatches span {
+    padding-left: var(--sp-2);
+    border-left: 4px solid var(--fig);
+    cursor: text;
+  }
+  .ch__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    max-width: 100%;
+    padding: 6px 14px 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    background: var(--surface-2);
+    font-size: var(--fs-sm);
+  }
+  .ch__tab-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+  .ch__tablewrap {
+    overflow-x: auto;
+    margin-top: var(--sp-5);
+  }
+  .ch__table {
+    width: 100%;
+    max-width: 880px;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+  }
+  .ch__table th,
+  .ch__table td {
+    padding: var(--sp-2) var(--sp-3);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+  .ch__table thead th {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .ch__table code {
+    font-family: var(--font-mono);
+    color: #3fd8f0;
+    white-space: nowrap;
+  }
+  .ch__hidden {
+    color: var(--text-muted);
+  }
+  .ch__foot {
+    max-width: var(--measure);
+    margin-top: var(--sp-6);
+  }
+  @media (min-width: 900px) {
+    .ch__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px) {
+    .ch__table code {
+      white-space: normal;
+    }
+  }
+</style>

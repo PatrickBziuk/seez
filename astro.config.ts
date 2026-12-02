@@ -55,6 +55,7 @@ export default defineConfig({
         // Keep sitemap focused on primary public content, exclude demo/legacy/admin routes.
         return ![
           /^\/admin\/?$/,
+          /^\/(en|de)\/cheat\/?$/, // secret page, never listed
           /^\/homes\//,
           /^\/landing\//,
           /^\/projects\/de\//,

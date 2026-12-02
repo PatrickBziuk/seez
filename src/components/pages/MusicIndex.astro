@@ -21,6 +21,7 @@ import { EP, EP_TRACKS, SONG_EXTRAS, SINGLES } from '~/data/songs';
 import { getFigure } from '~/data/figures';
 import { getSongRecords, pickEntry, isSong } from '~/utils/music';
 import { filmsForSong } from '~/utils/videothek';
+import { bpmFor } from '~/utils/fragments';
 import { sectionUrl, type Lang } from '~/utils/routes';
 
 interface Props {
@@ -49,6 +50,14 @@ const texts = records.filter((r) => r[lang] && !isSong(r[lang]!));
 const playable = playableEp();
 const playIndex = new Map(playable.map((p, i) => [p.track.slug, i]));
 const withFilm = playable.filter((p) => p.film?.released);
+// Tempo per audio file, only where the Videothek catalog notes one (nothing estimated):
+// the heart behind the EP beats in the tempo of the song that plays.
+const beats = Object.fromEntries(
+  playable.flatMap((p) => {
+    const bpm = bpmFor(p.track.filmKey);
+    return bpm ? [[p.audio, bpm]] : [];
+  })
+);
 
 const released = new Date(EP.released).toLocaleDateString(de ? 'de-DE' : 'en-GB', {
   day: '2-digit',
@@ -70,7 +79,7 @@ const metadata = {
     label={de ? 'Veröffentlicht: eine EP · alles andere in Arbeit' : 'Released: one EP · everything else in progress'}
   />
 
-  <section class="sz-container sz-section ep" aria-labelledby="ep-title">
+  <section class="sz-container sz-section ep" aria-labelledby="ep-title" data-ep-beats={JSON.stringify(beats)}>
     <SketchInk ink={INK.herzDolch} class="ep__ink" colour="var(--text-faint)" />
     <div class="ep__head">
       <p class="sz-label">
@@ -273,6 +282,26 @@ const metadata = {
   </section>
 </Layout>
 
+<script>
+  // Small beauty: while an EP track plays, the heart drawing behind the EP beats in the
+  // tempo of that song (fast songs in half time). Tempos come from the page data; a track
+  // without a noted tempo leaves the heart still. Never with reduced motion (CSS).
+  const ep = document.querySelector<HTMLElement>('[data-ep-beats]');
+  const audio = ep?.querySelector<HTMLAudioElement>('[data-audio]');
+  if (ep && audio) {
+    const beats: Record<string, number> = JSON.parse(ep.dataset.epBeats || '{}');
+    const stop = () => ep.classList.remove('is-beating');
+    audio.addEventListener('playing', () => {
+      const bpm = beats[new URL(audio.currentSrc || audio.src, location.href).pathname];
+      if (!bpm) return stop();
+      ep.style.setProperty('--beat', `${((bpm > 110 ? 120 : 60) / bpm).toFixed(3)}s`);
+      ep.classList.add('is-beating');
+      window.dispatchEvent(new CustomEvent('sz-found', { detail: 'herz' }));
+    });
+    for (const t of ['pause', 'ended', 'emptied', 'waiting']) audio.addEventListener(t, stop);
+  }
+</script>
+
 <style>
   .ep {
     padding-top: 0;
@@ -292,6 +321,33 @@ const metadata = {
       width: min(48vw, 640px);
       opacity: 0.12;
       pointer-events: none;
+    }
+  }
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .ep.is-beating :global(.ep__ink) {
+      transform-origin: 60% 46%;
+      animation: ep-beat var(--beat, 1s) ease-out infinite;
+    }
+  }
+  /* two strokes per beat, like a pulse: strong, weak, rest */
+  @keyframes ep-beat {
+    0%,
+    48%,
+    100% {
+      transform: scale(1);
+      opacity: 0.12;
+    }
+    9% {
+      transform: scale(1.04);
+      opacity: 0.22;
+    }
+    20% {
+      transform: scale(1);
+      opacity: 0.14;
+    }
+    30% {
+      transform: scale(1.022);
+      opacity: 0.18;
     }
   }
   .ep__head {

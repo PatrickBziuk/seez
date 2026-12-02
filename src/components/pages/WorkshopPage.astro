@@ -6,6 +6,7 @@
  * Motion (motion.css): panels, rows and reports reveal on scroll in sequence; the section
  * chips in the head nudge on hover; the "how it's built" panel fades its content in.
  */
+import { getSongRecords } from '~/utils/music';
 import { render } from 'astro:content';
 import Layout from '~/layouts/PageLayout.astro';
 import PageHead from '~/components/seez/PageHead.astro';
@@ -32,6 +33,8 @@ const Stack = stack ? (await render(stack)).Content : null;
 const reports = getVisibleFilms().filter((f) => f.workStatus !== 'dropped');
 const showStates = isVisible(WORK_STATES);
 const songFor = (key?: string) => EP_TRACKS.find((t) => t.filmKey === key && filmsForSong(key).length > 0);
+// Not every EP track has a song page yet: link only where one exists.
+const songPages = new Set((await getSongRecords()).map((r) => r.slug));
 const rate = (f: { rating?: unknown }, k: string) => (f.rating as Record<string, number> | undefined)?.[k];
 const ASPECTS = [
   ['g', de ? 'Gesamt' : 'Overall'],
@@ -163,11 +166,14 @@ const metadata = {
                     {f.characters.map((c) => (
                       <FigureChip figure={c} lang={lang} />
                     ))}
-                    {songFor(f.song?.key) && (
-                      <a class="sz-link" href={sectionUrl(lang, 'music', songFor(f.song?.key)!.slug)}>
-                        Song: {songFor(f.song?.key)!.title}
-                      </a>
-                    )}
+                    {songFor(f.song?.key) &&
+                      (songPages.has(songFor(f.song?.key)!.slug) ? (
+                        <a class="sz-link" href={sectionUrl(lang, 'music', songFor(f.song?.key)!.slug)}>
+                          Song: {songFor(f.song?.key)!.title}
+                        </a>
+                      ) : (
+                        <span class="sz-muted">Song: {songFor(f.song?.key)!.title}</span>
+                      ))}
                   </div>
                   {f.how && <p class="log__how">{f.how}</p>}
                   <div class="log__thumbs">

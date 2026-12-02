@@ -111,8 +111,9 @@ body > main {
   flex: 1 0 auto;
 }
 
+/* Selected text takes the figure colour wherever one is set (figure pages, cards, chips) */
 ::selection {
-  background: var(--invert-bg);
+  background: var(--fig, var(--invert-bg));
   color: var(--invert-text);
 }
 
