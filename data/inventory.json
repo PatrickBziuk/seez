@@ -182,7 +182,7 @@
       "slug": "time-to-leave",
       "title": "Time to Leave",
       "language": "en",
-      "onSite": true,
+      "onSite": false,
       "status": "in Arbeit",
       "figures": [],
       "audio": "/sounds/time-to-leave.mp3",
@@ -969,10 +969,6 @@
       "to": "/de/musik/kiffen-kippen-alk"
     },
     {
-      "from": "/de/music/meine-musik",
-      "to": "/de/musik/meine-musik"
-    },
-    {
       "from": "/de/music/questlog",
       "to": "/de/musik/questlog"
     },
@@ -1011,26 +1007,6 @@
     {
       "from": "/en/music/als-sie-kamen",
       "to": "/en/music/als-sie"
-    },
-    {
-      "from": "/de/music/de/meine-musik",
-      "to": "/de/musik/meine-musik"
-    },
-    {
-      "from": "/de/music/meine-musik-slug-20250805-bf655b06",
-      "to": "/de/musik/meine-musik"
-    },
-    {
-      "from": "/en/music/en/my-music",
-      "to": "/en/music/my-music"
-    },
-    {
-      "from": "/en/music/en/time-to-leave",
-      "to": "/en/music/time-to-leave"
-    },
-    {
-      "from": "/en/music/my-music-slug-20250805-bf655b06",
-      "to": "/en/music/my-music"
     },
     {
       "from": "/de/figuren",
@@ -1301,6 +1277,66 @@
       "to": "/en/contact"
     },
     {
+      "from": "/de/authors/seez",
+      "to": "/de/about"
+    },
+    {
+      "from": "/de/authors/echo",
+      "to": "/de/about"
+    },
+    {
+      "from": "/en/authors/seez",
+      "to": "/en/about"
+    },
+    {
+      "from": "/en/authors/echo",
+      "to": "/en/about"
+    },
+    {
+      "from": "/de/tags/creative",
+      "to": "/de/tags"
+    },
+    {
+      "from": "/de/tags/liebe",
+      "to": "/de/tags"
+    },
+    {
+      "from": "/de/tags/persönlich",
+      "to": "/de/tags"
+    },
+    {
+      "from": "/de/tags/portfolio",
+      "to": "/de/tags"
+    },
+    {
+      "from": "/de/tags/selbstfindung",
+      "to": "/de/tags"
+    },
+    {
+      "from": "/en/tags/creative",
+      "to": "/en/tags"
+    },
+    {
+      "from": "/en/tags/love",
+      "to": "/en/tags"
+    },
+    {
+      "from": "/en/tags/personal",
+      "to": "/en/tags"
+    },
+    {
+      "from": "/en/tags/portfolio",
+      "to": "/en/tags"
+    },
+    {
+      "from": "/en/tags/self-discovery",
+      "to": "/en/tags"
+    },
+    {
+      "from": "/en/tags/song",
+      "to": "/en/tags"
+    },
+    {
       "from": "/cheat",
       "to": "/de/cheat"
     }
@@ -1311,7 +1347,6 @@
     "/[...blog]/[tag]/[...page].astro",
     "/[...blog]",
     "/[lang]/about.astro",
-    "/[lang]/authors/[authorId].astro",
     "/[lang]/blog",
     "/[lang]/cheat.astro",
     "/[lang]/contact.astro",

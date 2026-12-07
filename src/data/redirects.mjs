@@ -12,7 +12,6 @@ const MUSIC_DE = [
   'glueck-am-ende',
   'herz-klopft-kopf-platzt',
   'kiffen-kippen-alk',
-  'meine-musik',
   'questlog',
   'scherbenprotokoll',
   'schmetterlingsmoment',
@@ -33,17 +32,15 @@ const RENAMED = { 'als-sie-kamen': 'als-sie' };
 const current = (s) => RENAMED[s] || s;
 for (const s of MUSIC_DE) {
   r[`/de/music/${s}`] = `/de/musik/${current(s)}`;
-  if (s !== 'meine-musik' && s !== 'kiffen-kippen-alk') r[`/de/music/de/${s}`] = `/de/musik/${current(s)}`;
+  if (s !== 'kiffen-kippen-alk') r[`/de/music/de/${s}`] = `/de/musik/${current(s)}`;
 }
 for (const [old, now] of Object.entries(RENAMED)) {
   r[`/de/musik/${old}`] = `/de/musik/${now}`;
   r[`/en/music/${old}`] = `/en/music/${now}`;
 }
-r['/de/music/de/meine-musik'] = '/de/musik/meine-musik';
-r['/de/music/meine-musik-slug-20250805-bf655b06'] = '/de/musik/meine-musik';
-r['/en/music/en/my-music'] = '/en/music/my-music';
-r['/en/music/en/time-to-leave'] = '/en/music/time-to-leave';
-r['/en/music/my-music-slug-20250805-bf655b06'] = '/en/music/my-music';
+// No redirects for the old overview "Musik"/"Music" (meine-musik, my-music: archived 01.12.2026) and for
+// time-to-leave (draft): the publish guard allows no page, not even a redirect, at the slug of an
+// entry that is not released. Their old addresses end at 404 until the entries are released again.
 
 // Figures: the section stays "Fragmente" (/de/fragmente, /en/fragments)
 r['/de/figuren'] = '/de/fragmente';
@@ -103,6 +100,18 @@ for (const l of ['de', 'en']) {
   r[`/${l}/welcome`] = `/${l}/about`;
   r[`/${l}/inventory`] = `/${l}/contact`;
 }
+
+// Author pages removed (01.12.2026): template profiles, replaced by the about page
+for (const l of ['de', 'en']) {
+  r[`/${l}/authors/seez`] = `/${l}/about`;
+  r[`/${l}/authors/echo`] = `/${l}/about`;
+}
+
+// Tag pages that lost their last entry when the old overview "Musik"/"Music" was archived and
+// time-to-leave went back to draft (01.12.2026). Remove a line when its tag is in use again.
+for (const t of ['creative', 'liebe', 'persönlich', 'portfolio', 'selbstfindung']) r[`/de/tags/${t}`] = '/de/tags';
+for (const t of ['creative', 'love', 'personal', 'portfolio', 'self-discovery', 'song'])
+  r[`/en/tags/${t}`] = '/en/tags';
 
 // The secret cheat sheet: /cheat is the address people guess
 r['/cheat'] = '/de/cheat';

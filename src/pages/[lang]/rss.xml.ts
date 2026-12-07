@@ -9,7 +9,7 @@ export async function getStaticPaths() {
 export const GET = async ({ params }: { params: { lang: SupportedLanguage } }) => {
   const lang = params.lang;
   const { items, lastBuildDate } = await buildRssItems({ language: lang });
-  const meta = getRssChannelMeta({ language: lang });
+  const meta = getRssChannelMeta(lang);
 
   const rss = await getRssString({
     title: meta.title,
@@ -17,7 +17,7 @@ export const GET = async ({ params }: { params: { lang: SupportedLanguage } }) =
     site: import.meta.env.SITE || meta.siteUrl,
     items,
     trailingSlash: false,
-    customData: `<lastBuildDate>${lastBuildDate.toUTCString()}</lastBuildDate>`,
+    customData: `<language>${meta.language}</language><lastBuildDate>${lastBuildDate.toUTCString()}</lastBuildDate>`,
   });
 
   return new Response(rss, {

@@ -1,63 +1,54 @@
 # RSS Feeds
 
-This site exposes multiple RSS feeds built from Astro Content Collections and configured via `seez.config`. Feeds are language-aware, collection-scoped when requested, and include robust publication dates.
+The feeds list the song pages of the site, nothing else. They are built in `src/utils/rss.ts`.
 
 ## Endpoints
 
-- Global: `/rss.xml`
-- Per‑locale: `/:lang/rss.xml` (e.g., `/en/rss.xml`, `/de/rss.xml`)
-- Per‑locale + collection: `/:lang/:collection/rss.xml`
-  - Examples: `/en/books/rss.xml`, `/en/projects/rss.xml`, `/de/lab/rss.xml`, `/de/life/rss.xml`, `/en/music/rss.xml`
+- `/rss.xml`: the German feed (main language of the site)
+- `/de/rss.xml`, `/en/rss.xml`: one feed per language
 
-Notes:
-- Trailing slashes are disabled globally (`trailingSlash: 'never'`), so feed URLs do not end with `/`.
-- Only content with `publicationStatus === 'published'` is included.
+There are no feeds per collection.
 
-## Date semantics
+## What is in the feed
 
-- Item pubDate: prefers `updatedAt` when present; otherwise falls back to `firstPublishedAt`.
-- Channel `lastBuildDate`: set to the newest item date included in the feed, or the current time if no items match.
+- Exactly the song pages the build creates: the same rule as `src/pages/de/musik/[slug].astro` and
+  `src/pages/en/music/[slug].astro` (`getSongRecords()` + `isSong`). Entries pass the publication gate.
+- Every link is the real address from `sectionUrl(lang, 'music', slug)`, never a redirect.
+- Not in the feed: collections without pages (projects, books, lab, life) and the overview texts
+  "Musik"/"Music".
 
-## Configuration (`seez.config`)
+## Released and work in progress
 
-The `rss` section centralizes behavior:
+Only the EP GENERIERUNG LÄUFT is released (`EP_TRACKS` in `src/data/songs.ts`).
+
+- EP tracks: title as on Spotify, date `EP.released`, description starts with "Track n der EP …".
+- Every other song: title ends with "(in Arbeit)" / "(work in progress)", description starts with
+  "Song in Arbeit, nicht auf der EP." The date is the last change of the page, never the EP release.
+
+## Language
+
+Channel title, channel description and item descriptions are in the language of the feed. An entry's
+own description is used only when it is written in that language; otherwise the note from `songs.ts`.
+
+## Configuration (`src/config/seez.config.ts`)
 
 ```ts
 rss: {
-  enabled: boolean;         // Toggle all RSS routes
-  limit: number;            // Max items per feed (default ~50)
-  perLocale: boolean;       // Enable /:lang/rss.xml
-  perCollection: boolean;   // Enable /:lang/:collection/rss.xml
-  collections: string[];    // Collections to include (e.g., ['books','projects','lab','life','music'])
+  enabled: boolean; // false: empty feeds
+  limit: number; // max items per feed
+  collections: ['music']; // only collections whose entries have pages
 }
 ```
 
-Accessors:
-- `getRssConfig()` — reads config
-- Utility: `buildRssItems({ language?, collection? })` — returns filtered, sorted items and `lastBuildDate`
-- Utility: `getRssChannelMeta(scope)` — channel title/description per scope (global, locale, locale+collection)
+## Check
 
-## Autodiscovery
-
-`<link rel="alternate" type="application/rss+xml" href="/rss.xml" title="RSS" />` is injected in the site head when RSS is enabled.
-
-## Verification
-
-- Global: `/rss.xml` → 200 with valid XML
-- Localized: `/:lang/rss.xml` → 200 when `perLocale` is true
-- Scoped: `/:lang/:collection/rss.xml` → 200 when `perCollection` is true and collection is allowed
-
-## Troubleshooting
-
-- 404: Ensure `rss.enabled` is true and that the route files exist.
-- Empty feed: Confirm there is at least one item with `publicationStatus: 'published'` in the targeted language/collection.
-- Wrong dates: Check content metadata for `updatedAt` and `firstPublishedAt` values and format (ISO 8601 recommended).
+After `pnpm build`, every `<link>` in the three feeds must answer 200 on `astro preview` without a
+redirect. A feed entry needs a page: add a collection to the feed only together with its address rule
+in `src/utils/rss.ts`.
 
 ## Related files
 
-- `src/pages/rss.xml.ts` — Global feed
-- `src/pages/[lang]/rss.xml.ts` — Per‑locale feed
-- `src/pages/[lang]/[collection]/rss.xml.ts` — Per‑locale + collection feed
-- `src/utils/rss.ts` — Feed builder & channel metadata helpers
-- `src/config/seez.config.ts` — RSS settings
-- `src/components/core/meta/Metadata.astro` — RSS autodiscovery link
+- `src/pages/rss.xml.ts`, `src/pages/[lang]/rss.xml.ts`: the endpoints
+- `src/utils/rss.ts`: items and channel texts
+- `src/utils/music.ts`, `src/utils/routes.ts`: which song pages exist and their addresses
+- `src/components/core/meta/Metadata.astro`: autodiscovery link (`/rss.xml`)

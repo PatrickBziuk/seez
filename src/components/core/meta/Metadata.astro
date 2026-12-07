@@ -91,7 +91,8 @@ const seoProps: AstroSeoProps = merge(
     titleTemplate: metadataConfig.title?.template,
     noindex: typeof metadataConfig.robots?.index !== 'undefined' ? !metadataConfig.robots.index : undefined,
     nofollow: typeof metadataConfig.robots?.follow !== 'undefined' ? !metadataConfig.robots.follow : undefined,
-    description: metadataConfig.description,
+    // default in the language of the page (German where the path has none, e.g. 404)
+    description: metadataConfig.description[pathLang === 'en' ? 'en' : 'de'],
     openGraph: metadataConfig.openGraph,
     twitter: metadataConfig.twitter,
   },

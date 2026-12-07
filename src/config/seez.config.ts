@@ -48,7 +48,8 @@ export interface SeezConfig {
     titleTemplate: string;
     titleSeparator: string;
     defaultTitle: string;
-    defaultDescription: string;
+    /** Per page language; used where a page brings no description of its own */
+    defaultDescription: { de: string; en: string };
     keywords: string[];
     openGraph: {
       type: string;
@@ -62,8 +63,8 @@ export interface SeezConfig {
     };
     twitter: {
       card: string;
-      site: string;
-      creator: string;
+      site?: string;
+      creator?: string;
     };
   };
 
@@ -127,13 +128,22 @@ export interface SeezConfig {
 }
 
 /**
+ * Default description per language: the wording of the start pages
+ * (src/pages/[lang]/index.astro).
+ */
+const DEFAULT_DESCRIPTION = {
+  de: 'Seez ist das offene Archiv einer Seele in sechs Splittern: die EP GENERIERUNG LÄUFT, sechs Figuren, Lyrics und die Werkstatt.',
+  en: 'Seez is the open archive of a soul in six splinters: the EP GENERIERUNG LÄUFT, six figures, lyrics and the workshop.',
+};
+
+/**
  * Seez Site Configuration
  * All site-wide settings in one place for easy maintenance and reusability
  */
 export const SEEZ_CONFIG: SeezConfig = {
   site: {
     name: 'seez',
-    description: '🚀 A Blog about Development, Writing, Social Projects and Life itself.',
+    description: DEFAULT_DESCRIPTION.de,
     url: 'https://seez.eu',
     logo: {
       svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -176,7 +186,7 @@ export const SEEZ_CONFIG: SeezConfig = {
     titleTemplate: '%s | seez',
     titleSeparator: ' | ',
     defaultTitle: 'seez',
-    defaultDescription: '🚀 A Blog about Development, Writing, Social Projects and Life itself.',
+    defaultDescription: DEFAULT_DESCRIPTION,
     keywords: ['development', 'writing', 'social projects', 'technology', 'life', 'blog'],
     openGraph: {
       type: 'website',
@@ -192,9 +202,8 @@ export const SEEZ_CONFIG: SeezConfig = {
       ],
     },
     twitter: {
+      // No site/creator handle: seez has no account there (see the footer for the real ones)
       card: 'summary_large_image',
-      site: '@seez_eu',
-      creator: '@seez_eu',
     },
   },
 
@@ -246,7 +255,8 @@ export const SEEZ_CONFIG: SeezConfig = {
     limit: 50,
     perLocale: true,
     perCollection: true,
-    collections: ['books', 'projects', 'lab', 'life', 'music'],
+    // Only collections whose entries have pages (src/utils/rss.ts): today the songs
+    collections: ['music'],
   },
 };
 
